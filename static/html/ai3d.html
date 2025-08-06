@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NaNa AI 3D - 智能3D模型生成</title>
+    <link rel="stylesheet" href="/static/css/ai3d.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <!-- 顶部导航栏 -->
+    <header class="header">
+        <div class="header-container">
+            <div class="header-left">
+                <button class="back-btn">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <h1 class="logo">NaNa AI 3D</h1>
+            </div>
+            
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active">AI创作</a>
+            </nav>
+            
+            <div class="header-right">
+                <div class="generation-count">
+                    <i class="fas fa-magic"></i>
+                    <span class="count">0</span>
+                    <span>次生成</span>
+                </div>
+                <a href="/tasks" class="tasks-link">
+                    <i class="fas fa-list"></i>
+                    任务列表
+                </a>
+                <div class="user-avatar" onclick="window.location.href='/profile'">
+                    <img src="https://via.placeholder.com/32x32" alt="用户头像">
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要内容区域 -->
+    <main class="main-content">
+        <!-- 右侧控制面板 -->
+        <aside class="control-panel">
+            <div class="panel-tabs">
+                <button class="tab-btn" data-tab="text2model">
+                    <i class="fas fa-font"></i>
+                    文生3D
+                </button>
+                <button class="tab-btn active" data-tab="image2model">
+                    <i class="fas fa-image"></i>
+                    图生3D
+                </button>
+            </div>
+
+            <!-- 图生3D面板 -->
+            <div class="panel-content" id="image2model-panel">
+                <div class="sub-tabs">
+                    <button class="sub-tab-btn active" data-subtab="single">单张图片</button>
+                    <button class="sub-tab-btn" data-subtab="multiple">多张图片</button>
+                </div>
+
+                <div class="upload-area">
+                    <div class="upload-box" id="uploadBox">
+                        <div class="upload-placeholder">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <p>点击或拖拽图片到此处</p>
+                            <span class="upload-tip">支持 JPG、PNG 格式，最大 10MB</span>
+                        </div>
+                        <img src="https://via.placeholder.com/300x300" alt="上传的图片" class="uploaded-image" id="uploadedImage" style="display: none;">
+                    </div>
+                    <p class="upload-suggestion">图片上传建议：清晰的主体，简洁的背景，避免复杂纹理</p>
+                </div>
+
+                <div class="model-settings">
+                    <div class="setting-group">
+                        <label>选择模型</label>
+                        <select class="model-select">
+                            <option value="v2.5">3D生成-V2.5</option>
+                            <option value="v2.0">3D生成-V2.0</option>
+                            <option value="v1.5">3D生成-V1.5</option>
+                        </select>
+                    </div>
+
+                    <div class="setting-group">
+                        <label>模型面数</label>
+                        <div class="polygon-buttons">
+                            <button class="polygon-btn active" data-polygon="default">默认</button>
+                            <button class="polygon-btn" data-polygon="50k">50k</button>
+                            <button class="polygon-btn" data-polygon="150k">150k</button>
+                            <button class="polygon-btn" data-polygon="300k">300k</button>
+                        </div>
+                    </div>
+
+                    <div class="setting-group">
+                        <label>生成类型</label>
+                        <div class="generation-type-buttons">
+                            <button class="type-btn active" data-type="combined">
+                                几何+纹理
+                                <span class="support-tag">支持拓扑</span>
+                            </button>
+                            <button class="type-btn" data-type="separate">几何、纹理分阶段</button>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="generate-btn" id="generateBtn">
+                    <i class="fas fa-magic"></i>
+                    立即生成
+                </button>
+            </div>
+
+            <!-- 文生3D面板 -->
+            <div class="panel-content" id="text2model-panel" style="display: none;">
+                <div class="text-input-area">
+                    <label>描述您想要的3D模型</label>
+                    <textarea class="text-input" placeholder="例如：一只可爱的小猫，坐在花园里，阳光明媚..."></textarea>
+                    <div class="text-tips">
+                        <p><i class="fas fa-lightbulb"></i> 提示：详细描述模型的外观、材质、场景等</p>
+                    </div>
+                </div>
+
+                <div class="model-settings">
+                    <div class="setting-group">
+                        <label>选择模型</label>
+                        <select class="model-select">
+                            <option value="v2.5">3D生成-V2.5</option>
+                            <option value="v2.0">3D生成-V2.0</option>
+                            <option value="v1.5">3D生成-V1.5</option>
+                        </select>
+                    </div>
+
+                    <div class="setting-group">
+                        <label>模型面数</label>
+                        <div class="polygon-buttons">
+                            <button class="polygon-btn active" data-polygon="default">默认</button>
+                            <button class="polygon-btn" data-polygon="50k">50k</button>
+                            <button class="polygon-btn" data-polygon="150k">150k</button>
+                            <button class="polygon-btn" data-polygon="300k">300k</button>
+                        </div>
+                    </div>
+
+                    <div class="setting-group">
+                        <label>生成类型</label>
+                        <div class="generation-type-buttons">
+                            <button class="type-btn active" data-type="combined">
+                                几何+纹理
+                                <span class="support-tag">支持拓扑</span>
+                            </button>
+                            <button class="type-btn" data-type="separate">几何、纹理分阶段</button>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="generate-btn" id="generateTextBtn">
+                    <i class="fas fa-magic"></i>
+                    立即生成
+                </button>
+            </div>
+        </aside>
+
+        <!-- 左侧内容区域 -->
+        <div class="content-area">
+            <!-- 灵感广场 -->
+            <div class="inspiration-section">
+                <div class="section-header">
+                    <h2><i class="fas fa-sparkles"></i> 灵感广场</h2>
+                </div>
+
+                <div class="category-tabs">
+                    <button class="category-tab active" data-category="all">全部</button>
+                    <button class="category-tab" data-category="character">人物角色</button>
+                    <button class="category-tab" data-category="plant">植物</button>
+                    <button class="category-tab" data-category="scene">场景</button>
+                    <button class="category-tab" data-category="product">商品</button>
+                    <button class="category-tab" data-category="prop">游戏道具</button>
+                    <button class="category-tab" data-category="vehicle">交通工具</button>
+                    <button class="category-tab" data-category="animal">动物</button>
+                    <button class="category-tab" data-category="building">建筑</button>
+                </div>
+
+                <div class="models-grid" id="modelsGrid">
+                    <!-- 模型卡片将通过JavaScript动态加载 -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 生成进度模态框 -->
+    <div class="modal" id="generationModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>正在生成3D模型</h3>
+                <button class="close-btn" id="closeModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="progress-container">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <div class="progress-text">
+                        <span id="progressText">正在分析图片...</span>
+                        <span id="progressPercent">0%</span>
+                    </div>
+                </div>
+                <div class="generation-steps">
+                    <div class="step active">
+                        <i class="fas fa-eye"></i>
+                        <span>图片分析</span>
+                    </div>
+                    <div class="step">
+                        <i class="fas fa-cube"></i>
+                        <span>几何生成</span>
+                    </div>
+                    <div class="step">
+                        <i class="fas fa-paint-brush"></i>
+                        <span>纹理生成</span>
+                    </div>
+                    <div class="step">
+                        <i class="fas fa-check"></i>
+                        <span>完成</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部声明 -->
+    <footer class="footer">
+        <p>所有内容均由AI生成仅供参考，请阅读并知悉《NaNa AI 3D服务协议》《NaNa AI 3D隐私协议》</p>
+    </footer>
+
+    <script src="/static/js/ai3d.js"></script>
+</body>
+</html> 

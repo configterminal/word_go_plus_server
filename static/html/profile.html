@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NaNa - 用户中心</title>
+    <link rel="stylesheet" href="/static/css/profile.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <!-- 顶部导航栏 -->
+    <header class="header">
+        <div class="header-container">
+            <div class="header-left">
+                <button class="back-btn" onclick="history.back()">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <h1 class="logo">NaNa</h1>
+            </div>
+            
+            <nav class="nav-menu">
+                <a href="/" class="nav-item">首页</a>
+                <a href="/video" class="nav-item">视频</a>
+                <a href="/study" class="nav-item">学习</a>
+                <a href="/ai3d" class="nav-item">AI 3D</a>
+            </nav>
+            
+            <div class="header-right">
+                <div class="user-info">
+                    <img src="https://via.placeholder.com/32x32" alt="用户头像" class="user-avatar">
+                    <span class="username">用户名</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要内容区域 -->
+    <main class="main-content">
+        <!-- 左侧导航 -->
+        <aside class="sidebar">
+            <div class="user-card">
+                <div class="user-avatar-large">
+                    <img src="https://via.placeholder.com/80x80" alt="用户头像">
+                    <button class="edit-avatar-btn">
+                        <i class="fas fa-camera"></i>
+                    </button>
+                </div>
+                <div class="user-info">
+                    <h2 class="user-name">用户名</h2>
+                    <p class="user-bio">这个人很懒，什么都没有留下...</p>
+                    <div class="user-stats">
+                        <div class="stat-item">
+                            <span class="stat-number">128</span>
+                            <span class="stat-label">作品</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-number">1.2k</span>
+                            <span class="stat-label">粉丝</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-number">3.5k</span>
+                            <span class="stat-label">获赞</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="#profile" class="nav-link active" data-tab="profile">
+                    <i class="fas fa-user"></i>
+                    个人资料
+                </a>
+                <a href="#works" class="nav-link" data-tab="works">
+                    <i class="fas fa-images"></i>
+                    我的作品
+                </a>
+                <a href="#ai3d" class="nav-link" data-tab="ai3d">
+                    <i class="fas fa-cube"></i>
+                    AI 3D作品
+                </a>
+                <a href="#favorites" class="nav-link" data-tab="favorites">
+                    <i class="fas fa-heart"></i>
+                    我的收藏
+                </a>
+                <a href="#settings" class="nav-link" data-tab="settings">
+                    <i class="fas fa-cog"></i>
+                    设置
+                </a>
+            </nav>
+        </aside>
+
+        <!-- 右侧内容区域 -->
+        <div class="content-area">
+            <!-- 个人资料页面 -->
+            <div class="tab-content active" id="profile-tab">
+                <div class="content-header">
+                    <h2>个人资料</h2>
+                    <button class="edit-btn" id="editProfileBtn">
+                        <i class="fas fa-edit"></i>
+                        编辑资料
+                    </button>
+                </div>
+
+                <div class="profile-form">
+                    <div class="form-group">
+                        <label>用户名</label>
+                        <input type="text" class="form-input" value="用户名" id="username">
+                    </div>
+                    <div class="form-group">
+                        <label>邮箱</label>
+                        <input type="email" class="form-input" value="user@example.com" id="email">
+                    </div>
+                    <div class="form-group">
+                        <label>个人简介</label>
+                        <textarea class="form-textarea" id="bio" rows="4">这个人很懒，什么都没有留下...</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>性别</label>
+                        <select class="form-select" id="gender">
+                            <option value="">请选择</option>
+                            <option value="male">男</option>
+                            <option value="female">女</option>
+                            <option value="other">其他</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>生日</label>
+                        <input type="date" class="form-input" id="birthday">
+                    </div>
+                    <div class="form-group">
+                        <label>所在地</label>
+                        <input type="text" class="form-input" value="中国" id="location">
+                    </div>
+                    <div class="form-actions">
+                        <button class="btn btn-primary" id="saveProfileBtn">保存修改</button>
+                        <button class="btn btn-secondary" id="cancelEditBtn">取消</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 我的作品页面 -->
+            <div class="tab-content" id="works-tab">
+                <div class="content-header">
+                    <h2>我的作品</h2>
+                    <div class="header-actions">
+                        <button class="btn btn-primary">
+                            <i class="fas fa-plus"></i>
+                            上传作品
+                        </button>
+                        <select class="form-select">
+                            <option value="all">全部作品</option>
+                            <option value="video">视频</option>
+                            <option value="image">图片</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="works-grid" id="worksGrid">
+                    <!-- 作品卡片将通过JavaScript动态加载 -->
+                </div>
+            </div>
+
+            <!-- AI 3D作品页面 -->
+            <div class="tab-content" id="ai3d-tab">
+                <div class="content-header">
+                    <h2>AI 3D作品</h2>
+                    <div class="header-actions">
+                        <button class="btn btn-primary" onclick="window.location.href='/ai3d'">
+                            <i class="fas fa-plus"></i>
+                            创建新作品
+                        </button>
+                        <select class="form-select">
+                            <option value="all">全部作品</option>
+                            <option value="text2model">文生3D</option>
+                            <option value="image2model">图生3D</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="ai3d-works-grid" id="ai3dWorksGrid">
+                    <!-- AI 3D作品卡片将通过JavaScript动态加载 -->
+                </div>
+            </div>
+
+            <!-- 我的收藏页面 -->
+            <div class="tab-content" id="favorites-tab">
+                <div class="content-header">
+                    <h2>我的收藏</h2>
+                    <div class="header-actions">
+                        <select class="form-select">
+                            <option value="all">全部收藏</option>
+                            <option value="video">视频</option>
+                            <option value="ai3d">AI 3D</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="favorites-grid" id="favoritesGrid">
+                    <!-- 收藏卡片将通过JavaScript动态加载 -->
+                </div>
+            </div>
+
+            <!-- 设置页面 -->
+            <div class="tab-content" id="settings-tab">
+                <div class="content-header">
+                    <h2>设置</h2>
+                </div>
+
+                <div class="settings-section">
+                    <h3>账号设置</h3>
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <h4>修改密码</h4>
+                            <p>定期更换密码可以保护账号安全</p>
+                        </div>
+                        <button class="btn btn-secondary">修改</button>
+                    </div>
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <h4>绑定手机</h4>
+                            <p>绑定手机号，提高账号安全性</p>
+                        </div>
+                        <button class="btn btn-secondary">绑定</button>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <h3>隐私设置</h3>
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <h4>作品可见性</h4>
+                            <p>设置作品的公开范围</p>
+                        </div>
+                        <select class="form-select">
+                            <option value="public">公开</option>
+                            <option value="friends">仅好友可见</option>
+                            <option value="private">仅自己可见</option>
+                        </select>
+                    </div>
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <h4>接收通知</h4>
+                            <p>接收点赞、评论等通知</p>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <h3>其他</h3>
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <h4>清除缓存</h4>
+                            <p>清除本地缓存数据</p>
+                        </div>
+                        <button class="btn btn-secondary">清除</button>
+                    </div>
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <h4>退出登录</h4>
+                            <p>安全退出当前账号</p>
+                        </div>
+                        <button class="btn btn-danger">退出</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/static/js/profile.js"></script>
+</body>
+</html> 

@@ -1,0 +1,18 @@
+body {
+    background: linear-gradient(120deg, #e0eafc 0%, #cfdef3 100%);
+}
+.card {
+    border-radius: 14px;
+    box-shadow: 0 8px 32px rgba(60, 120, 200, 0.12);
+}
+h3 {
+    color: #2d3a4b;
+    letter-spacing: 2px;
+}
+.btn-primary {
+    background: linear-gradient(90deg, #1890ff 0%, #40a9ff 100%);
+    border: none;
+}
+.btn-primary:hover {
+    background: linear-gradient(90deg, #40a9ff 0%, #1890ff 100%);
+} 

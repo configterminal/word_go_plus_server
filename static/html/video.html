@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NaNa - 视频播放</title>
+    <link rel="stylesheet" href="/static/css/video.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <!-- 顶部导航栏 -->
+    <header class="header">
+        <div class="header-container">
+            <div class="logo">
+                <h1>NaNa</h1>
+            </div>
+            <div class="search-bar">
+                <input type="text" placeholder="搜索视频、用户、番剧">
+                <button class="search-btn">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+            <nav class="nav-menu">
+                <a href="/" class="nav-item">首页</a>
+                <a href="/video" class="nav-item active">视频</a>
+                <a href="/study" class="nav-item">学习</a>
+                <a href="/ai3d" class="nav-item">AI 3D</a>
+                <a href="#" class="nav-item">番剧</a>
+                <a href="#" class="nav-item">直播</a>
+                <a href="#" class="nav-item">游戏中心</a>
+                <a href="#" class="nav-item">会员购</a>
+                <a href="#" class="nav-item">漫画</a>
+            </nav>
+            <div class="user-actions">
+                <button class="upload-btn">
+                    <i class="fas fa-upload"></i>
+                    投稿
+                </button>
+                <div class="user-avatar" onclick="window.location.href='/profile'">
+                    <img src="https://via.placeholder.com/32x32" alt="用户头像">
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要内容区域 -->
+    <main class="main-content">
+        <div class="video-container">
+            <!-- 视频播放器 -->
+            <div class="video-player">
+                <video id="videoPlayer" controls>
+                    <source src="https://sample-videos.com/zip/10/mp4/SampleVideo_1280x720_1mb.mp4" type="video/mp4">
+                    您的浏览器不支持视频播放。
+                </video>
+                <div class="video-controls">
+                    <div class="progress-bar">
+                        <div class="progress-fill"></div>
+                    </div>
+                    <div class="control-buttons">
+                        <button class="play-pause">
+                            <i class="fas fa-play"></i>
+                        </button>
+                        <button class="volume">
+                            <i class="fas fa-volume-up"></i>
+                        </button>
+                        <div class="time-display">
+                            <span class="current-time">00:00</span>
+                            <span>/</span>
+                            <span class="total-time">00:00</span>
+                        </div>
+                        <button class="fullscreen">
+                            <i class="fas fa-expand"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 视频信息 -->
+            <div class="video-info">
+                <h1 class="video-title">【NaNa】超燃混剪：2024年度最佳动画片段合集</h1>
+                <div class="video-stats">
+                    <div class="stats-left">
+                        <span class="views">
+                            <i class="fas fa-eye"></i>
+                            1,234,567 播放
+                        </span>
+                        <span class="date">
+                            <i class="fas fa-calendar"></i>
+                            2024-01-15
+                        </span>
+                        <span class="category">
+                            <i class="fas fa-tag"></i>
+                            动画
+                        </span>
+                    </div>
+                    <div class="stats-right">
+                        <button class="like-btn">
+                            <i class="fas fa-thumbs-up"></i>
+                            <span>12.3万</span>
+                        </button>
+                        <button class="dislike-btn">
+                            <i class="fas fa-thumbs-down"></i>
+                            <span>不喜欢</span>
+                        </button>
+                        <button class="share-btn">
+                            <i class="fas fa-share"></i>
+                            <span>分享</span>
+                        </button>
+                        <button class="collect-btn">
+                            <i class="fas fa-star"></i>
+                            <span>收藏</span>
+                        </button>
+                        <button class="download-btn">
+                            <i class="fas fa-download"></i>
+                            <span>下载</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- UP主信息 -->
+            <div class="uploader-info">
+                <div class="uploader-avatar">
+                    <img src="https://via.placeholder.com/48x48" alt="UP主头像">
+                </div>
+                <div class="uploader-details">
+                    <h3 class="uploader-name">NaNa动画工作室</h3>
+                    <p class="uploader-followers">粉丝：89.2万</p>
+                </div>
+                <button class="follow-btn">+ 关注</button>
+            </div>
+
+            <!-- 视频描述 -->
+            <div class="video-description">
+                <div class="description-content">
+                    <p>这是一个超燃的动画混剪视频，收录了2024年度最精彩的动画片段！</p>
+                    <p>包含作品：《进击的巨人》、《鬼灭之刃》、《咒术回战》等</p>
+                    <p>制作：NaNa动画工作室</p>
+                    <p>BGM：Various Artists</p>
+                </div>
+                <button class="expand-desc">展开</button>
+            </div>
+
+            <!-- 评论区 -->
+            <div class="comments-section">
+                <h3 class="comments-title">
+                    <i class="fas fa-comments"></i>
+                    评论 (1,234)
+                </h3>
+                <div class="comment-input">
+                    <img src="https://via.placeholder.com/32x32" alt="用户头像" class="user-avatar-small">
+                    <input type="text" placeholder="发一条友善的评论">
+                    <button class="comment-submit">发送</button>
+                </div>
+                <div class="comments-list">
+                    <div class="comment-item">
+                        <img src="https://via.placeholder.com/32x32" alt="用户头像" class="user-avatar-small">
+                        <div class="comment-content">
+                            <div class="comment-header">
+                                <span class="comment-author">动画爱好者</span>
+                                <span class="comment-time">2小时前</span>
+                            </div>
+                            <p class="comment-text">太棒了！这个混剪做得非常精彩，音乐和画面的配合完美！</p>
+                            <div class="comment-actions">
+                                <button class="like-comment">
+                                    <i class="fas fa-thumbs-up"></i>
+                                    <span>128</span>
+                                </button>
+                                <button class="reply-comment">回复</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="comment-item">
+                        <img src="https://via.placeholder.com/32x32" alt="用户头像" class="user-avatar-small">
+                        <div class="comment-content">
+                            <div class="comment-header">
+                                <span class="comment-author">二次元达人</span>
+                                <span class="comment-time">5小时前</span>
+                            </div>
+                            <p class="comment-text">每一帧都是经典！期待更多这样的作品！</p>
+                            <div class="comment-actions">
+                                <button class="like-comment">
+                                    <i class="fas fa-thumbs-up"></i>
+                                    <span>89</span>
+                                </button>
+                                <button class="reply-comment">回复</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 侧边栏推荐视频 -->
+        <aside class="sidebar">
+            <h3 class="sidebar-title">推荐视频</h3>
+            <div class="recommended-videos">
+                <div class="video-card">
+                    <div class="video-thumbnail">
+                        <img src="https://via.placeholder.com/160x90" alt="视频缩略图">
+                        <span class="video-duration">12:34</span>
+                    </div>
+                    <div class="video-card-info">
+                        <h4 class="video-card-title">【NaNa】2024年最值得期待的动画新番</h4>
+                        <p class="video-card-uploader">NaNa动画工作室</p>
+                        <p class="video-card-stats">45.6万播放 · 2天前</p>
+                    </div>
+                </div>
+                <div class="video-card">
+                    <div class="video-thumbnail">
+                        <img src="https://via.placeholder.com/160x90" alt="视频缩略图">
+                        <span class="video-duration">08:21</span>
+                    </div>
+                    <div class="video-card-info">
+                        <h4 class="video-card-title">【NaNa】经典动画OP合集</h4>
+                        <p class="video-card-uploader">NaNa动画工作室</p>
+                        <p class="video-card-stats">23.4万播放 · 1周前</p>
+                    </div>
+                </div>
+                <div class="video-card">
+                    <div class="video-thumbnail">
+                        <img src="https://via.placeholder.com/160x90" alt="视频缩略图">
+                        <span class="video-duration">15:42</span>
+                    </div>
+                    <div class="video-card-info">
+                        <h4 class="video-card-title">【NaNa】动画角色人气排行TOP10</h4>
+                        <p class="video-card-uploader">NaNa动画工作室</p>
+                        <p class="video-card-stats">67.8万播放 · 3天前</p>
+                    </div>
+                </div>
+                <div class="video-card">
+                    <div class="video-thumbnail">
+                        <img src="https://via.placeholder.com/160x90" alt="视频缩略图">
+                        <span class="video-duration">06:15</span>
+                    </div>
+                    <div class="video-card-info">
+                        <h4 class="video-card-title">【NaNa】动画制作幕后花絮</h4>
+                        <p class="video-card-uploader">NaNa动画工作室</p>
+                        <p class="video-card-stats">12.3万播放 · 5天前</p>
+                    </div>
+                </div>
+                <div class="video-card">
+                    <div class="video-thumbnail">
+                        <img src="https://via.placeholder.com/160x90" alt="视频缩略图">
+                        <span class="video-duration">20:18</span>
+                    </div>
+                    <div class="video-card-info">
+                        <h4 class="video-card-title">【NaNa】动画音乐制作过程详解</h4>
+                        <p class="video-card-uploader">NaNa动画工作室</p>
+                        <p class="video-card-stats">34.5万播放 · 1周前</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <script src="/static/js/video.js"></script>
+</body>
+</html> 

@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NaNa - 学习中心</title>
+    <link rel="stylesheet" href="/static/css/study.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <!-- 顶部导航栏 -->
+    <header class="header">
+        <div class="header-container">
+            <div class="logo">
+                <h1>NaNa</h1>
+            </div>
+            <div class="search-bar">
+                <input type="text" placeholder="搜索课程、讲师、技术">
+                <button class="search-btn">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+            <nav class="nav-menu">
+                <a href="/" class="nav-item">首页</a>
+                <a href="/video" class="nav-item">视频</a>
+                <a href="/study" class="nav-item active">学习</a>
+                <a href="#" class="nav-item">番剧</a>
+                <a href="#" class="nav-item">直播</a>
+                <a href="#" class="nav-item">游戏中心</a>
+                <a href="#" class="nav-item">会员购</a>
+                <a href="#" class="nav-item">漫画</a>
+            </nav>
+            <div class="user-actions">
+                <button class="upload-btn">
+                    <i class="fas fa-upload"></i>
+                    投稿
+                </button>
+                <div class="user-avatar">
+                    <img src="https://via.placeholder.com/32x32" alt="用户头像">
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要内容区域 -->
+    <main class="main-content">
+        <!-- 学习分类导航 -->
+        <div class="study-categories">
+            <div class="category-section">
+                <h2 class="section-title">
+                    <i class="fas fa-code"></i>
+                    编程语言
+                </h2>
+                <div class="category-grid">
+                    <div class="category-card" data-category="python">
+                        <div class="category-icon">
+                            <i class="fab fa-python"></i>
+                        </div>
+                        <h3>Python</h3>
+                        <p>人工智能 · 数据分析 · 爬虫</p>
+                        <span class="course-count">1,234 课程</span>
+                    </div>
+                    <div class="category-card" data-category="java">
+                        <div class="category-icon">
+                            <i class="fab fa-java"></i>
+                        </div>
+                        <h3>Java</h3>
+                        <p>企业级开发 · Spring框架 · 微服务</p>
+                        <span class="course-count">2,156 课程</span>
+                    </div>
+                    <div class="category-card" data-category="javascript">
+                        <div class="category-icon">
+                            <i class="fab fa-js-square"></i>
+                        </div>
+                        <h3>JavaScript</h3>
+                        <p>前端开发 · Node.js · Vue/React</p>
+                        <span class="course-count">3,421 课程</span>
+                    </div>
+                    <div class="category-card" data-category="cpp">
+                        <div class="category-icon">
+                            <i class="fas fa-copyright"></i>
+                        </div>
+                        <h3>C++</h3>
+                        <p>系统编程 · 游戏开发 · 算法</p>
+                        <span class="course-count">987 课程</span>
+                    </div>
+                    <div class="category-card" data-category="go">
+                        <div class="category-icon">
+                            <i class="fas fa-golang"></i>
+                        </div>
+                        <h3>Go</h3>
+                        <p>云原生 · 微服务 · 高并发</p>
+                        <span class="course-count">654 课程</span>
+                    </div>
+                    <div class="category-card" data-category="rust">
+                        <div class="category-icon">
+                            <i class="fas fa-rust"></i>
+                        </div>
+                        <h3>Rust</h3>
+                        <p>系统编程 · 内存安全 · WebAssembly</p>
+                        <span class="course-count">432 课程</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="category-section">
+                <h2 class="section-title">
+                    <i class="fas fa-database"></i>
+                    数据库技术
+                </h2>
+                <div class="category-grid">
+                    <div class="category-card" data-category="mysql">
+                        <div class="category-icon">
+                            <i class="fas fa-database"></i>
+                        </div>
+                        <h3>MySQL</h3>
+                        <p>关系型数据库 · 性能优化 · 高可用</p>
+                        <span class="course-count">1,567 课程</span>
+                    </div>
+                    <div class="category-card" data-category="redis">
+                        <div class="category-icon">
+                            <i class="fas fa-redis"></i>
+                        </div>
+                        <h3>Redis</h3>
+                        <p>缓存技术 · 分布式 · 数据结构</p>
+                        <span class="course-count">892 课程</span>
+                    </div>
+                    <div class="category-card" data-category="mongodb">
+                        <div class="category-icon">
+                            <i class="fas fa-leaf"></i>
+                        </div>
+                        <h3>MongoDB</h3>
+                        <p>NoSQL · 文档数据库 · 大数据</p>
+                        <span class="course-count">756 课程</span>
+                    </div>
+                    <div class="category-card" data-category="elasticsearch">
+                        <div class="category-icon">
+                            <i class="fas fa-search"></i>
+                        </div>
+                        <h3>Elasticsearch</h3>
+                        <p>搜索引擎 · 日志分析 · 大数据</p>
+                        <span class="course-count">543 课程</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="category-section">
+                <h2 class="section-title">
+                    <i class="fas fa-cloud"></i>
+                    云计算与DevOps
+                </h2>
+                <div class="category-grid">
+                    <div class="category-card" data-category="docker">
+                        <div class="category-icon">
+                            <i class="fab fa-docker"></i>
+                        </div>
+                        <h3>Docker</h3>
+                        <p>容器化 · 微服务 · 部署</p>
+                        <span class="course-count">1,234 课程</span>
+                    </div>
+                    <div class="category-card" data-category="kubernetes">
+                        <div class="category-icon">
+                            <i class="fas fa-ship"></i>
+                        </div>
+                        <h3>Kubernetes</h3>
+                        <p>容器编排 · 云原生 · 自动化</p>
+                        <span class="course-count">987 课程</span>
+                    </div>
+                    <div class="category-card" data-category="aws">
+                        <div class="category-icon">
+                            <i class="fab fa-aws"></i>
+                        </div>
+                        <h3>AWS</h3>
+                        <p>云服务 · 架构设计 · 运维</p>
+                        <span class="course-count">1,567 课程</span>
+                    </div>
+                    <div class="category-card" data-category="jenkins">
+                        <div class="category-icon">
+                            <i class="fas fa-cogs"></i>
+                        </div>
+                        <h3>Jenkins</h3>
+                        <p>CI/CD · 自动化部署 · 持续集成</p>
+                        <span class="course-count">654 课程</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="category-section">
+                <h2 class="section-title">
+                    <i class="fas fa-brain"></i>
+                    人工智能与机器学习
+                </h2>
+                <div class="category-grid">
+                    <div class="category-card" data-category="tensorflow">
+                        <div class="category-icon">
+                            <i class="fas fa-brain"></i>
+                        </div>
+                        <h3>TensorFlow</h3>
+                        <p>深度学习 · 神经网络 · 模型训练</p>
+                        <span class="course-count">1,234 课程</span>
+                    </div>
+                    <div class="category-card" data-category="pytorch">
+                        <div class="category-icon">
+                            <i class="fas fa-fire"></i>
+                        </div>
+                        <h3>PyTorch</h3>
+                        <p>深度学习 · 研究 · 动态图</p>
+                        <span class="course-count">987 课程</span>
+                    </div>
+                    <div class="category-card" data-category="scikit-learn">
+                        <div class="category-icon">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                        <h3>Scikit-learn</h3>
+                        <p>机器学习 · 数据挖掘 · 算法</p>
+                        <span class="course-count">756 课程</span>
+                    </div>
+                    <div class="category-card" data-category="nlp">
+                        <div class="category-icon">
+                            <i class="fas fa-comments"></i>
+                        </div>
+                        <h3>自然语言处理</h3>
+                        <p>NLP · 文本分析 · 语言模型</p>
+                        <span class="course-count">543 课程</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="category-section">
+                <h2 class="section-title">
+                    <i class="fas fa-mobile-alt"></i>
+                    移动开发
+                </h2>
+                <div class="category-grid">
+                    <div class="category-card" data-category="android">
+                        <div class="category-icon">
+                            <i class="fab fa-android"></i>
+                        </div>
+                        <h3>Android</h3>
+                        <p>移动应用 · Kotlin · Jetpack</p>
+                        <span class="course-count">2,156 课程</span>
+                    </div>
+                    <div class="category-card" data-category="ios">
+                        <div class="category-icon">
+                            <i class="fab fa-apple"></i>
+                        </div>
+                        <h3>iOS</h3>
+                        <p>Swift · SwiftUI · 应用开发</p>
+                        <span class="course-count">1,876 课程</span>
+                    </div>
+                    <div class="category-card" data-category="flutter">
+                        <div class="category-icon">
+                            <i class="fas fa-mobile"></i>
+                        </div>
+                        <h3>Flutter</h3>
+                        <p>跨平台 · Dart · UI框架</p>
+                        <span class="course-count">987 课程</span>
+                    </div>
+                    <div class="category-card" data-category="react-native">
+                        <div class="category-icon">
+                            <i class="fab fa-react"></i>
+                        </div>
+                        <h3>React Native</h3>
+                        <p>跨平台 · JavaScript · 原生性能</p>
+                        <span class="course-count">654 课程</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="category-section">
+                <h2 class="section-title">
+                    <i class="fas fa-shield-alt"></i>
+                    网络安全
+                </h2>
+                <div class="category-grid">
+                    <div class="category-card" data-category="web-security">
+                        <div class="category-icon">
+                            <i class="fas fa-lock"></i>
+                        </div>
+                        <h3>Web安全</h3>
+                        <p>渗透测试 · 漏洞挖掘 · 防护</p>
+                        <span class="course-count">876 课程</span>
+                    </div>
+                    <div class="category-card" data-category="cryptography">
+                        <div class="category-icon">
+                            <i class="fas fa-key"></i>
+                        </div>
+                        <h3>密码学</h3>
+                        <p>加密算法 · 数字签名 · 安全协议</p>
+                        <span class="course-count">543 课程</span>
+                    </div>
+                    <div class="category-card" data-category="reverse-engineering">
+                        <div class="category-icon">
+                            <i class="fas fa-tools"></i>
+                        </div>
+                        <h3>逆向工程</h3>
+                        <p>软件分析 · 恶意代码 · 调试技术</p>
+                        <span class="course-count">432 课程</span>
+                    </div>
+                    <div class="category-card" data-category="forensics">
+                        <div class="category-icon">
+                            <i class="fas fa-search-plus"></i>
+                        </div>
+                        <h3>数字取证</h3>
+                        <p>证据收集 · 数据分析 · 法律合规</p>
+                        <span class="course-count">321 课程</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 热门课程推荐 -->
+        <div class="popular-courses">
+            <h2 class="section-title">
+                <i class="fas fa-fire"></i>
+                热门课程推荐
+            </h2>
+            <div class="courses-grid" id="coursesGrid">
+                <!-- 课程卡片将通过JavaScript动态加载 -->
+            </div>
+        </div>
+    </main>
+
+    <script src="/static/js/study.js"></script>
+</body>
+</html> 

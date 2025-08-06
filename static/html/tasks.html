@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>任务列表 - NaNa AI 3D</title>
+    <link rel="stylesheet" href="/static/css/tasks.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <!-- 顶部导航栏 -->
+    <header class="header">
+        <div class="header-container">
+            <div class="header-left">
+                <button class="back-btn" onclick="history.back()">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <div class="logo">NaNa</div>
+            </div>
+            <nav class="nav-menu">
+                <a href="/" class="nav-item">首页</a>
+                <a href="/video" class="nav-item">视频</a>
+                <a href="/study" class="nav-item">学习</a>
+                <a href="/ai3d" class="nav-item">AI创作</a>
+            </nav>
+            <div class="header-right">
+                <div class="user-avatar" onclick="window.location.href='/profile'">
+                    <img src="https://via.placeholder.com/32x32" alt="用户头像">
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要内容区域 -->
+    <main class="main-content">
+        <div class="content-header">
+            <h1>我的任务列表</h1>
+            <div class="header-actions">
+                <button class="refresh-btn" onclick="loadTasks()">
+                    <i class="fas fa-sync-alt"></i>
+                    刷新
+                </button>
+                <button class="filter-btn" onclick="toggleFilter()">
+                    <i class="fas fa-filter"></i>
+                    筛选
+                </button>
+            </div>
+        </div>
+
+        <!-- 筛选面板 -->
+        <div class="filter-panel" id="filterPanel" style="display: none;">
+            <div class="filter-group">
+                <label>状态筛选:</label>
+                <div class="filter-options">
+                    <button class="filter-option active" data-status="all">全部</button>
+                    <button class="filter-option" data-status="pending">等待中</button>
+                    <button class="filter-option" data-status="running">运行中</button>
+                    <button class="filter-option" data-status="completed">已完成</button>
+                    <button class="filter-option" data-status="failed">失败</button>
+                    <button class="filter-option" data-status="cancelled">已取消</button>
+                </div>
+            </div>
+            <div class="filter-group">
+                <label>时间范围:</label>
+                <select id="timeRange">
+                    <option value="7">最近7天</option>
+                    <option value="30">最近30天</option>
+                    <option value="90">最近90天</option>
+                    <option value="all">全部时间</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- 任务统计 -->
+        <div class="task-stats">
+            <div class="stat-item">
+                <div class="stat-number" id="totalTasks">0</div>
+                <div class="stat-label">总任务数</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="pendingTasks">0</div>
+                <div class="stat-label">等待中</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="runningTasks">0</div>
+                <div class="stat-label">运行中</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="completedTasks">0</div>
+                <div class="stat-label">已完成</div>
+            </div>
+        </div>
+
+        <!-- 任务列表 -->
+        <div class="tasks-container">
+            <div class="tasks-header">
+                <div class="task-column">任务ID</div>
+                <div class="task-column">模型信息</div>
+                <div class="task-column">状态</div>
+                <div class="task-column">进度</div>
+                <div class="task-column">创建时间</div>
+                <div class="task-column">操作</div>
+            </div>
+            <div class="tasks-list" id="tasksList">
+                <!-- 任务列表将通过JavaScript动态加载 -->
+            </div>
+        </div>
+
+        <!-- 加载更多 -->
+        <div class="load-more" id="loadMore" style="display: none;">
+            <button class="load-more-btn" onclick="loadMoreTasks()">
+                <i class="fas fa-plus"></i>
+                加载更多
+            </button>
+        </div>
+    </main>
+
+    <!-- 任务详情模态框 -->
+    <div class="modal" id="taskModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>任务详情</h3>
+                <button class="close-btn" onclick="closeTaskModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="taskModalBody">
+                <!-- 任务详情将通过JavaScript动态加载 -->
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/tasks.js"></script>
+</body>
+</html> 
