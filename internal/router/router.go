@@ -1,6 +1,8 @@
 package router
 
 import (
+	"fmt"
+	"log"
 	"net/http"
 	"strconv"
 	"time"
@@ -14,19 +16,30 @@ import (
 )
 
 func SetupRouter() *gin.Engine {
+	fmt.Println("正在创建 Gin 路由器...")
+	log.Println("正在创建 Gin 路由器...")
+	
 	r := gin.Default()
 
+	fmt.Println("正在设置静态文件服务...")
+	log.Println("正在设置静态文件服务...")
 	// 静态文件服务
 	r.Static("/static", "./static")
 	r.LoadHTMLGlob("static/html/*")
 
+	fmt.Println("正在初始化 WebSocket 管理器...")
+	log.Println("正在初始化 WebSocket 管理器...")
 	// 初始化WebSocket管理器
 	wsManager := websocket.NewManager()
 	go wsManager.Start()
 
+	fmt.Println("正在初始化队列管理器...")
+	log.Println("正在初始化队列管理器...")
 	// 初始化队列管理器
 	queueManager := queue.NewManager(3) // 3个工作协程
 
+	fmt.Println("正在初始化 AI3D 处理器...")
+	log.Println("正在初始化 AI3D 处理器...")
 	// 初始化AI3D处理器
 	ai3dProcessor := ai3d.NewProcessor(wsManager, queueManager)
 
@@ -351,6 +364,11 @@ func SetupRouter() *gin.Engine {
 			})
 		})
 	}
+
+	fmt.Println("路由器设置完成！")
+	log.Println("路由器设置完成")
+	fmt.Printf("已注册 %d 个路由组\n", len(r.Routes()))
+	log.Printf("已注册 %d 个路由组", len(r.Routes()))
 
 	return r
 } 

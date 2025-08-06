@@ -73,10 +73,12 @@ func (p *Processor) handle3DModelTask(task *queue.Task) error {
 	modelID := task.ModelID
 	userID := task.UserID
 	
+	// 获取输入数据（用于日志记录）
 	inputType, _ := task.Data["input_type"].(string)
 	inputContent, _ := task.Data["input_content"].(string)
 	
-	log.Printf("开始处理3D模型任务: %s, 模型ID: %d, 用户ID: %d", task.ID, modelID, userID)
+	log.Printf("开始处理3D模型任务: %s, 模型ID: %d, 用户ID: %d, 输入类型: %s, 输入内容: %s", 
+		task.ID, modelID, userID, inputType, inputContent)
 	
 	// 使用模拟处理
 	return p.executeModelingStepsWithQueue(task)
@@ -176,7 +178,7 @@ func (p *Processor) updateModelSuccess(modelID uint, outputURL, thumbnailURL str
 	model.Status = "completed"
 	model.OutputURL = outputURL
 	model.ThumbnailURL = thumbnailURL
-	model.GenerationTime = time.Now()
+	model.GenerationTime = int(time.Now().Unix())
 
 	if err := db.DB.Save(&model).Error; err != nil {
 		log.Printf("更新模型状态失败: %v", err)
