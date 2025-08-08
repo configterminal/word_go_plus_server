@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D 模型查看器 - Word Go Plus</title>
+    <link rel="stylesheet" href="/static/css/viewer.css">
+    <script src="https://cdn.babylonjs.com/babylon.js"></script>
+    <script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
+    <script src="https://cdn.babylonjs.com/materialsLibrary/babylonjs.materials.min.js"></script>
+</head>
+<body>
+    <div class="viewer-container">
+        <!-- 顶部工具栏 -->
+        <div class="toolbar">
+            <div class="toolbar-left">
+                <button id="backBtn" class="btn btn-secondary">
+                    <i class="icon">←</i> 返回
+                </button>
+                <h1 id="modelTitle">3D 模型查看器</h1>
+            </div>
+            <div class="toolbar-right">
+                <button id="fullscreenBtn" class="btn btn-primary">
+                    <i class="icon">⛶</i> 全屏
+                </button>
+                <button id="screenshotBtn" class="btn btn-primary">
+                    <i class="icon">📷</i> 截图
+                </button>
+                <button id="downloadBtn" class="btn btn-success">
+                    <i class="icon">⬇</i> 下载
+                </button>
+            </div>
+        </div>
+
+        <!-- 3D 场景容器 -->
+        <canvas id="renderCanvas" class="render-canvas"></canvas>
+
+        <!-- 控制面板 -->
+        <div class="control-panel">
+            <div class="panel-section">
+                <h3>视图控制</h3>
+                <div class="control-group">
+                    <label>相机模式:</label>
+                    <select id="cameraMode">
+                        <option value="arc">轨道相机</option>
+                        <option value="free">自由相机</option>
+                        <option value="follow">跟随相机</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label>渲染质量:</label>
+                    <select id="renderQuality">
+                        <option value="low">低质量</option>
+                        <option value="medium" selected>中等质量</option>
+                        <option value="high">高质量</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <h3>光照设置</h3>
+                <div class="control-group">
+                    <label>环境光强度:</label>
+                    <input type="range" id="ambientIntensity" min="0" max="1" step="0.1" value="0.3">
+                    <span id="ambientValue">0.3</span>
+                </div>
+                <div class="control-group">
+                    <label>方向光强度:</label>
+                    <input type="range" id="directionalIntensity" min="0" max="2" step="0.1" value="1.0">
+                    <span id="directionalValue">1.0</span>
+                </div>
+                <div class="control-group">
+                    <label>阴影:</label>
+                    <input type="checkbox" id="enableShadows" checked>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <h3>材质设置</h3>
+                <div class="control-group">
+                    <label>金属度:</label>
+                    <input type="range" id="metallic" min="0" max="1" step="0.1" value="0.5">
+                    <span id="metallicValue">0.5</span>
+                </div>
+                <div class="control-group">
+                    <label>粗糙度:</label>
+                    <input type="range" id="roughness" min="0" max="1" step="0.1" value="0.5">
+                    <span id="roughnessValue">0.5</span>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <h3>动画控制</h3>
+                <div class="control-group">
+                    <button id="playAnimation" class="btn btn-primary">播放动画</button>
+                    <button id="pauseAnimation" class="btn btn-secondary">暂停</button>
+                    <button id="resetAnimation" class="btn btn-secondary">重置</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 加载指示器 -->
+        <div id="loadingIndicator" class="loading-indicator">
+            <div class="spinner"></div>
+            <p>正在加载模型...</p>
+        </div>
+
+        <!-- 错误提示 -->
+        <div id="errorMessage" class="error-message" style="display: none;">
+            <div class="error-content">
+                <h3>加载失败</h3>
+                <p id="errorText"></p>
+                <button id="retryBtn" class="btn btn-primary">重试</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/viewer.js"></script>
+</body>
+</html> 

@@ -35,7 +35,7 @@ func Text2ModelHandler(w http.ResponseWriter, r *http.Request) {
     resp := Text2ModelResponse{
         Code:     0,
         Message:  "生成成功",
-        ModelURL: "/static/demo/model-sample.glb",
+        ModelURL: "", // 需要实际的模型文件路径
     }
     w.Header().Set("Content-Type", "application/json")
     _ = json.NewEncoder(w).Encode(resp)

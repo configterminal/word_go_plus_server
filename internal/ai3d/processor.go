@@ -8,6 +8,7 @@ import (
 	"word_go_plus_server/internal/db"
 	"word_go_plus_server/internal/models"
 	"word_go_plus_server/internal/queue"
+	"word_go_plus_server/internal/utils"
 	"word_go_plus_server/internal/websocket"
 )
 
@@ -117,8 +118,13 @@ func (p *Processor) executeModelingStepsWithQueue(task *queue.Task) error {
 		time.Sleep(step.duration)
 	}
 
-	// 更新模型状态为完成
-	p.updateModelSuccess(modelID, "https://example.com/model.glb", "https://example.com/thumbnail.jpg")
+	// 更新模型状态为完成（需要实际的模型文件路径）
+	p.updateModelSuccess(modelID, "", "")
+	
+	// 更新用户作品统计
+	if err := utils.UpdateUserWorksCount(userID); err != nil {
+		log.Printf("更新用户作品统计失败: %v", err)
+	}
 	
 	// 发送完成通知
 	if p.wsManager != nil {
@@ -158,8 +164,13 @@ func (p *Processor) executeModelingSteps(modelID uint, userID uint, inputType st
 		time.Sleep(step.duration)
 	}
 
-	// 更新模型状态为完成
-	p.updateModelSuccess(modelID, "https://example.com/model.glb", "https://example.com/thumbnail.jpg")
+	// 更新模型状态为完成（需要实际的模型文件路径）
+	p.updateModelSuccess(modelID, "", "")
+	
+	// 更新用户作品统计
+	if err := utils.UpdateUserWorksCount(userID); err != nil {
+		log.Printf("更新用户作品统计失败: %v", err)
+	}
 	
 	// 发送完成通知
 	if p.wsManager != nil {

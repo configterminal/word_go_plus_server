@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户注册 - NaNa AI 3D</title>
+    <link rel="stylesheet" href="/static/css/ai3d.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <!-- 顶部导航栏 -->
+    <header class="header">
+        <div class="header-container">
+            <div class="header-left">
+                <button class="back-btn" onclick="window.location.href='/'">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <h1 class="logo">NaNa AI 3D</h1>
+            </div>
+            
+            <nav class="nav-menu">
+                <a href="/" class="nav-item">返回首页</a>
+            </nav>
+            
+            <div class="header-right">
+                <a href="/login" class="login-btn">
+                    <i class="fas fa-sign-in-alt"></i>
+                    登录
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要内容区域 -->
+    <main class="main-content" style="justify-content: center; align-items: center; min-height: calc(100vh - 64px);">
+        <div class="register-container">
+            <div class="register-card">
+                <div class="register-header">
+                    <h2><i class="fas fa-user-plus"></i> 用户注册</h2>
+                    <p>加入NaNa AI 3D，开启您的3D创作之旅</p>
+                </div>
+                
+                <form id="registerForm" class="register-form">
+                    <div class="form-group">
+                        <label for="username">
+                            <i class="fas fa-user"></i>
+                            用户名
+                        </label>
+                        <input type="text" id="username" class="form-control" required minlength="3" maxlength="20" autofocus>
+                        <div class="form-tip">用户名长度为3-20个字符</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="nickname">
+                            <i class="fas fa-id-badge"></i>
+                            昵称
+                        </label>
+                        <input type="text" id="nickname" class="form-control" required minlength="2" maxlength="20">
+                        <div class="form-tip">昵称长度为2-20个字符</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="email">
+                            <i class="fas fa-envelope"></i>
+                            邮箱
+                        </label>
+                        <input type="email" id="email" class="form-control" required>
+                        <div class="form-tip">用于接收重要通知和找回密码</div>
+                    </div>
+                    
+                    <!-- 头像选择部分 -->
+                    <div class="form-group">
+                        <label>
+                            <i class="fas fa-image"></i>
+                            头像选择
+                        </label>
+                        <div class="avatar-selection">
+                            <div class="avatar-upload-area">
+                                <div class="avatar-upload-box" id="avatarUploadBox">
+                                    <div class="avatar-upload-placeholder">
+                                        <i class="fas fa-cloud-upload-alt"></i>
+                                        <p>点击上传头像</p>
+                                        <span class="avatar-upload-tip">支持 JPG、PNG、WEBP 格式，最大 2MB</span>
+                                    </div>
+                                    <img src="" alt="上传的头像" class="avatar-preview" id="avatarPreview" style="display: none;">
+                                </div>
+                                <input type="file" id="avatarFile" accept="image/*" style="display: none;">
+                            </div>
+                            
+                            <div class="avatar-default-section">
+                                <p class="avatar-default-title">或选择默认头像：</p>
+                                <div class="avatar-default-grid" id="avatarDefaultGrid">
+                                    <!-- 默认头像将通过JavaScript动态加载 -->
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-tip">如果不选择头像，系统将随机分配一个默认头像</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="password">
+                            <i class="fas fa-lock"></i>
+                            密码
+                        </label>
+                        <input type="password" id="password" class="form-control" required minlength="6" maxlength="50">
+                        <div class="form-tip">密码长度为6-50个字符</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="confirmPassword">
+                            <i class="fas fa-lock"></i>
+                            确认密码
+                        </label>
+                        <input type="password" id="confirmPassword" class="form-control" required>
+                        <div class="form-tip">请再次输入密码</div>
+                    </div>
+                    
+                    <button type="submit" class="register-submit-btn">
+                        <i class="fas fa-user-plus"></i>
+                        立即注册
+                    </button>
+                </form>
+                
+                <div class="register-footer">
+                    <span>已有账号？</span>
+                    <a href="/login" class="login-link">立即登录</a>
+                </div>
+                
+                <div id="registerMsg" class="register-message" style="display: none;"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 底部声明 -->
+    <footer class="footer">
+        <p>所有内容均由AI生成仅供参考，请阅读并知悉《NaNa AI 3D服务协议》《NaNa AI 3D隐私协议》</p>
+    </footer>
+
+    <script src="/static/js/register.js"></script>
+</body>
+</html> 

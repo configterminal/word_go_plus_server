@@ -239,8 +239,8 @@ body {
 }
 
 .stats-right button {
-    background: #f4f5f7;
-    border: none;
+    background: #ffffff;
+    border: 1px solid #e3e5e7;
     padding: 8px 12px;
     border-radius: 6px;
     cursor: pointer;
@@ -253,12 +253,41 @@ body {
 }
 
 .stats-right button:hover {
-    background: #e3e5e7;
+    background: #f8f9fa;
     color: #333;
+    border-color: #d1d5db;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 }
 
 .like-btn:hover {
-    color: #00a1d6;
+    color: #e74c3c;
+    border-color: #e74c3c;
+    background: #fff8f8;
+}
+
+.dislike-btn:hover {
+    color: #6c757d;
+    border-color: #6c757d;
+    background: #f8f9fa;
+}
+
+.share-btn:hover {
+    color: #3498db;
+    border-color: #3498db;
+    background: #f8fbff;
+}
+
+.collect-btn:hover {
+    color: #f39c12;
+    border-color: #f39c12;
+    background: #fffdf8;
+}
+
+.download-btn:hover {
+    color: #27ae60;
+    border-color: #27ae60;
+    background: #f8fffa;
 }
 
 /* UP主信息 */
@@ -451,17 +480,20 @@ body {
 .comment-actions button {
     background: none;
     border: none;
-    color: #666;
+    color: #999;
     cursor: pointer;
     font-size: 12px;
     display: flex;
     align-items: center;
     gap: 5px;
-    transition: color 0.3s ease;
+    transition: all 0.3s ease;
+    padding: 4px 8px;
+    border-radius: 4px;
 }
 
 .comment-actions button:hover {
-    color: #00a1d6;
+    color: #e74c3c;
+    background: #fff8f8;
 }
 
 /* 侧边栏 */

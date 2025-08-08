@@ -49,11 +49,35 @@ body {
     padding: 8px;
     border-radius: 6px;
     transition: all 0.3s ease;
+    position: relative;
 }
 
 .back-btn:hover {
     color: #FB7299;
     background: rgba(251, 114, 153, 0.1);
+    transform: scale(1.05);
+}
+
+.back-btn::after {
+    content: '用户中心';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.8);
+    color: white;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+    margin-top: 4px;
+}
+
+.back-btn:hover::after {
+    opacity: 1;
 }
 
 .logo {
@@ -513,8 +537,9 @@ body {
 
 .models-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    gap: 20px;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 24px;
+    padding: 20px 0;
 }
 
 .model-card {
@@ -525,6 +550,10 @@ body {
     transition: all 0.3s ease;
     border: 1px solid #e3e5e7;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    position: relative;
+    min-height: 400px;
+    display: flex;
+    flex-direction: column;
 }
 
 .model-card:hover {
@@ -533,27 +562,264 @@ body {
     box-shadow: 0 8px 25px rgba(251, 114, 153, 0.2);
 }
 
-.model-card img {
-    width: 100%;
-    height: 150px;
-    object-fit: cover;
-    display: block;
+.model-card-header {
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
 }
 
-.model-card-info {
-    padding: 15px;
+.model-card-header img {
+    width: 100%;
+    height: 220px;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.3s ease;
+}
+
+.model-card:hover .model-card-header img {
+    transform: scale(1.05);
+}
+
+.model-card-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.1), rgba(0,0,0,0.6));
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    display: flex;
+    align-items: flex-end;
+    padding: 16px;
+}
+
+.model-card:hover .model-card-overlay {
+    opacity: 1;
+}
+
+.model-card-stats {
+    display: flex;
+    gap: 12px;
+    color: white;
+    font-size: 11px;
+    flex-wrap: wrap;
+}
+
+.stat-item {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    background: rgba(0,0,0,0.6);
+    padding: 3px 6px;
+    border-radius: 10px;
+}
+
+.stat-item i {
+    font-size: 9px;
+}
+
+.model-card-content {
+    padding: 20px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
 }
 
 .model-card-title {
     color: #333;
-    font-size: 14px;
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 10px;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.model-card-description {
+    font-size: 13px;
+    color: #666;
+    line-height: 1.5;
+    margin-bottom: 16px;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    flex: 1;
+}
+
+.model-card-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.model-card-author {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.author-avatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.author-name {
+    font-size: 12px;
+    color: #666;
     font-weight: 500;
-    margin-bottom: 5px;
 }
 
 .model-card-category {
     color: #FB7299;
+    font-size: 11px;
+    background: rgba(251, 114, 153, 0.1);
+    padding: 3px 8px;
+    border-radius: 8px;
+}
+
+.model-card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 16px;
+}
+
+.tag {
+    font-size: 10px;
+    color: #666;
+    background: #f0f0f0;
+    padding: 2px 6px;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+
+.model-card-status {
+    font-size: 11px;
+    color: #999;
+    margin-bottom: 16px;
+}
+
+.model-card-actions {
+    padding: 0 20px 20px;
+    margin-top: auto;
+}
+
+.action-buttons {
+    display: flex;
+    gap: 8px;
+}
+
+.action-btn {
+    background: #ffffff;
+    color: #666;
+    border: 1px solid #e3e5e7;
+    padding: 8px;
+    border-radius: 6px;
     font-size: 12px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    height: 36px;
+}
+
+.action-btn:hover {
+    background: #f8f9fa;
+    color: #333;
+    border-color: #d1d5db;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.action-btn.view-btn {
+    background: #ffffff;
+    color: #3498db;
+    border-color: #3498db;
+}
+
+.action-btn.view-btn:hover {
+    background: #f8fbff;
+    color: #2980b9;
+    border-color: #2980b9;
+    box-shadow: 0 2px 4px rgba(52, 152, 219, 0.1);
+}
+
+.action-btn.download-btn {
+    background: #ffffff;
+    color: #27ae60;
+    border-color: #27ae60;
+}
+
+.action-btn.download-btn:hover {
+    background: #f8fffa;
+    color: #229954;
+    border-color: #229954;
+    box-shadow: 0 2px 4px rgba(39, 174, 96, 0.1);
+}
+
+.action-btn.like-btn {
+    background: #ffffff;
+    color: #e74c3c;
+    border-color: #e74c3c;
+}
+
+.action-btn.like-btn:hover {
+    background: #fff8f8;
+    color: #c0392b;
+    border-color: #c0392b;
+    box-shadow: 0 2px 4px rgba(231, 76, 60, 0.1);
+}
+
+.action-btn.collect-btn {
+    background: #ffffff;
+    color: #f39c12;
+    border-color: #f39c12;
+}
+
+.action-btn.collect-btn:hover {
+    background: #fffdf8;
+    color: #e67e22;
+    border-color: #e67e22;
+    box-shadow: 0 2px 4px rgba(243, 156, 18, 0.1);
+}
+
+.action-btn i {
+    font-size: 12px;
+}
+
+.view-model-btn {
+    background: linear-gradient(135deg, #3498db, #2980b9);
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+    justify-content: center;
+}
+
+.view-model-btn:hover {
+    background: linear-gradient(135deg, #2980b9, #1f5f8b);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(52, 152, 219, 0.3);
+}
+
+.view-model-btn i {
+    font-size: 14px;
 }
 
 /* 模态框 */
@@ -712,6 +978,11 @@ body {
         width: 100%;
         position: static;
     }
+    
+    .models-grid {
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 20px;
+    }
 }
 
 @media (max-width: 768px) {
@@ -736,8 +1007,29 @@ body {
     }
     
     .models-grid {
-        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-        gap: 15px;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 16px;
+    }
+    
+    .model-card {
+        min-height: 380px;
+    }
+    
+    .model-card-header img {
+        height: 200px;
+    }
+    
+    .model-card-content {
+        padding: 16px;
+    }
+    
+    .model-card-title {
+        font-size: 15px;
+    }
+    
+    .model-card-description {
+        font-size: 12px;
+        -webkit-line-clamp: 2;
     }
     
     .category-tabs {
@@ -747,6 +1039,43 @@ body {
     .category-tab {
         padding: 6px 12px;
         font-size: 12px;
+    }
+}
+
+@media (max-width: 480px) {
+    .models-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+    
+    .model-card {
+        min-height: 360px;
+    }
+    
+    .model-card-header img {
+        height: 180px;
+    }
+    
+    .model-card-content {
+        padding: 14px;
+    }
+    
+    .model-card-title {
+        font-size: 14px;
+    }
+    
+    .model-card-description {
+        font-size: 11px;
+    }
+    
+    .action-buttons {
+        gap: 6px;
+    }
+    
+    .action-btn {
+        min-width: 32px;
+        height: 32px;
+        font-size: 11px;
     }
 }
 
@@ -975,20 +1304,669 @@ body {
 .tasks-link {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     color: #666;
     text-decoration: none;
-    padding: 8px 12px;
+    font-size: 12px;
+    padding: 6px 10px;
     border-radius: 6px;
     transition: all 0.3s ease;
-    font-size: 14px;
+    background: rgba(251, 114, 153, 0.1);
 }
 
 .tasks-link:hover {
     color: #FB7299;
-    background: rgba(251, 114, 153, 0.1);
+    background: rgba(251, 114, 153, 0.2);
 }
 
 .tasks-link i {
+    font-size: 14px;
+}
+
+/* 管理员数据库管理链接样式 */
+.admin-db-link {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #ff6b35;
+    text-decoration: none;
+    font-size: 12px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    transition: all 0.3s ease;
+    background: rgba(255, 107, 53, 0.1);
+    margin-left: 8px;
+}
+
+.admin-db-link:hover {
+    color: #ff6b35;
+    background: rgba(255, 107, 53, 0.2);
+    transform: translateY(-1px);
+}
+
+.admin-db-link i {
+    font-size: 14px;
+}
+
+/* 用户信息样式 */
+.user-info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 8px 12px;
+    background: rgba(251, 114, 153, 0.1);
+    border-radius: 6px;
+    min-width: 80px;
+}
+
+.user-nickname {
+    color: #333;
+    font-weight: 500;
+    font-size: 14px;
+    line-height: 1;
+}
+
+.user-role {
+    color: #FB7299;
+    font-size: 12px;
+    line-height: 1;
+}
+
+/* 移除原来的用户切换器样式 */
+.user-switcher {
+    display: none;
+}
+
+.user-select {
+    display: none;
+}
+
+/* 生成次数样式 */ 
+
+/* 登录相关样式 */
+.login-section {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.login-btn {
+    background: linear-gradient(135deg, #FB7299, #ff6b9d);
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.login-btn:hover {
+    background: linear-gradient(135deg, #ff6b9d, #FB7299);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(251, 114, 153, 0.3);
+}
+
+.register-link {
+    color: #666;
+    text-decoration: none;
+    font-size: 14px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.register-link:hover {
+    color: #FB7299;
+    background: rgba(251, 114, 153, 0.1);
+}
+
+.user-section {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.logout-btn {
+    background: none;
+    border: none;
+    color: #666;
     font-size: 16px;
+    cursor: pointer;
+    padding: 8px;
+    border-radius: 6px;
+    transition: all 0.3s ease;
+}
+
+.logout-btn:hover {
+    color: #f44336;
+    background: rgba(244, 67, 54, 0.1);
+}
+
+/* 登录模态框样式 */
+.login-modal {
+    max-width: 400px;
+    width: 90%;
+}
+
+.login-modal .modal-header {
+    border-bottom: 1px solid #e3e5e7;
+    padding: 20px 24px 16px;
+}
+
+.login-modal .modal-header h3 {
+    margin: 0;
+    color: #333;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.login-modal .modal-body {
+    padding: 24px;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    color: #333;
+    font-weight: 500;
+    font-size: 14px;
+}
+
+.form-control {
+    width: 100%;
+    padding: 12px 16px;
+    border: 1px solid #e3e5e7;
+    border-radius: 6px;
+    font-size: 14px;
+    transition: all 0.3s ease;
+    background: #fff;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: #FB7299;
+    box-shadow: 0 0 0 3px rgba(251, 114, 153, 0.1);
+}
+
+.login-submit-btn {
+    width: 100%;
+    background: linear-gradient(135deg, #FB7299, #ff6b9d);
+    color: white;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 6px;
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.login-submit-btn:hover {
+    background: linear-gradient(135deg, #ff6b9d, #FB7299);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(251, 114, 153, 0.3);
+}
+
+.login-footer {
+    text-align: center;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid #e3e5e7;
+    color: #666;
+    font-size: 14px;
+}
+
+.login-footer .register-link {
+    color: #FB7299;
+    text-decoration: none;
+    font-weight: 500;
+    margin-left: 4px;
+}
+
+.login-footer .register-link:hover {
+    text-decoration: underline;
+}
+
+.login-message {
+    margin-top: 16px;
+    padding: 12px;
+    border-radius: 6px;
+    font-size: 14px;
+    text-align: center;
+}
+
+.login-message.success {
+    background: rgba(76, 175, 80, 0.1);
+    color: #4caf50;
+    border: 1px solid rgba(76, 175, 80, 0.2);
+}
+
+.login-message.error {
+    background: rgba(244, 67, 54, 0.1);
+    color: #f44336;
+    border: 1px solid rgba(244, 67, 54, 0.2);
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    .login-section {
+        gap: 8px;
+    }
+    
+    .login-btn {
+        padding: 6px 12px;
+        font-size: 13px;
+    }
+    
+    .register-link {
+        padding: 6px 8px;
+        font-size: 13px;
+    }
+    
+    .login-modal {
+        width: 95%;
+        margin: 20px;
+    }
+} 
+
+/* 注册页面样式 */
+.register-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    max-width: 500px;
+    margin: 0 auto;
+}
+
+.register-card {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    border-radius: 16px;
+    padding: 40px;
+    width: 100%;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.register-header {
+    text-align: center;
+    margin-bottom: 32px;
+}
+
+.register-header h2 {
+    color: #333;
+    font-size: 24px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.register-header h2 i {
+    color: #FB7299;
+}
+
+.register-header p {
+    color: #666;
+    font-size: 14px;
+    margin: 0;
+}
+
+.register-form {
+    margin-bottom: 24px;
+}
+
+.register-form .form-group {
+    margin-bottom: 20px;
+}
+
+.register-form .form-group label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    color: #333;
+    font-weight: 500;
+    font-size: 14px;
+}
+
+.register-form .form-group label i {
+    color: #FB7299;
+    width: 16px;
+}
+
+.register-form .form-control {
+    width: 100%;
+    padding: 12px 16px;
+    border: 1px solid #e3e5e7;
+    border-radius: 8px;
+    font-size: 14px;
+    transition: all 0.3s ease;
+    background: #fff;
+}
+
+.register-form .form-control:focus {
+    outline: none;
+    border-color: #FB7299;
+    box-shadow: 0 0 0 3px rgba(251, 114, 153, 0.1);
+}
+
+.form-tip {
+    margin-top: 6px;
+    font-size: 12px;
+    color: #999;
+    line-height: 1.4;
+}
+
+.register-submit-btn {
+    width: 100%;
+    background: linear-gradient(135deg, #FB7299, #ff6b9d);
+    color: white;
+    border: none;
+    padding: 14px 24px;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.register-submit-btn:hover {
+    background: linear-gradient(135deg, #ff6b9d, #FB7299);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(251, 114, 153, 0.3);
+}
+
+.register-submit-btn:disabled {
+    background: #ccc;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.register-footer {
+    text-align: center;
+    padding-top: 20px;
+    border-top: 1px solid #e3e5e7;
+    color: #666;
+    font-size: 14px;
+}
+
+.login-link {
+    color: #FB7299;
+    text-decoration: none;
+    font-weight: 500;
+    margin-left: 4px;
+    transition: color 0.3s ease;
+}
+
+.login-link:hover {
+    color: #ff6b9d;
+    text-decoration: underline;
+}
+
+.register-message {
+    margin-top: 16px;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    text-align: center;
+}
+
+.register-message.success {
+    background: rgba(76, 175, 80, 0.1);
+    color: #4caf50;
+    border: 1px solid rgba(76, 175, 80, 0.2);
+}
+
+.register-message.error {
+    background: rgba(244, 67, 54, 0.1);
+    color: #f44336;
+    border: 1px solid rgba(244, 67, 54, 0.2);
+}
+
+/* 注册页面响应式设计 */
+@media (max-width: 768px) {
+    .register-container {
+        padding: 20px;
+    }
+    
+    .register-card {
+        padding: 24px;
+    }
+    
+    .register-header h2 {
+        font-size: 20px;
+    }
+    
+    .register-form .form-control {
+        padding: 10px 14px;
+    }
+    
+    .register-submit-btn {
+        padding: 12px 20px;
+        font-size: 15px;
+    }
+}
+
+/* 修改返回按钮样式，使其在注册页面显示为返回箭头 */
+.back-btn {
+    background: none;
+    border: none;
+    color: #666;
+    font-size: 18px;
+    cursor: pointer;
+    padding: 8px;
+    border-radius: 6px;
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+.back-btn:hover {
+    color: #FB7299;
+    background: rgba(251, 114, 153, 0.1);
+    transform: scale(1.05);
+}
+
+/* 在注册页面隐藏返回按钮的用户中心提示 */
+.register-container ~ .back-btn::after {
+    display: none;
+}
+
+/* 头像选择样式 */
+.avatar-selection {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.avatar-upload-area {
+    display: flex;
+    justify-content: center;
+}
+
+.avatar-upload-box {
+    width: 120px;
+    height: 120px;
+    border: 2px dashed #e3e5e7;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+    background: #f8f9fa;
+}
+
+.avatar-upload-box:hover {
+    border-color: #FB7299;
+    background: rgba(251, 114, 153, 0.1);
+}
+
+.avatar-upload-placeholder {
+    text-align: center;
+    color: #666;
+    padding: 20px;
+}
+
+.avatar-upload-placeholder i {
+    font-size: 24px;
+    color: #FB7299;
+    margin-bottom: 8px;
+    display: block;
+}
+
+.avatar-upload-placeholder p {
+    margin: 8px 0 4px 0;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.avatar-upload-tip {
+    font-size: 12px;
+    color: #999;
+    line-height: 1.3;
+}
+
+.avatar-preview {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+.avatar-default-section {
+    text-align: center;
+}
+
+.avatar-default-title {
+    margin: 0 0 12px 0;
+    color: #666;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.avatar-default-grid {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.avatar-default-item {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: all 0.3s ease;
+    overflow: hidden;
+    position: relative;
+}
+
+.avatar-default-item:hover {
+    border-color: #FB7299;
+    transform: scale(1.05);
+}
+
+.avatar-default-item.selected {
+    border-color: #FB7299;
+    box-shadow: 0 0 0 2px rgba(251, 114, 153, 0.3);
+}
+
+.avatar-default-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.avatar-default-item .selected-indicator {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    background: #FB7299;
+    color: white;
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    .avatar-upload-box {
+        width: 100px;
+        height: 100px;
+    }
+    
+    .avatar-default-item {
+        width: 50px;
+        height: 50px;
+    }
+    
+    .avatar-default-grid {
+        gap: 8px;
+    }
+}
+
+/* 模型状态和禁用按钮样式 */
+.view-model-btn.disabled {
+    background: #ccc;
+    color: #666;
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.view-model-btn.disabled:hover {
+    background: #ccc;
+    color: #666;
+    transform: none;
+    box-shadow: none;
+}
+
+.model-card-status {
+    font-size: 12px;
+    color: #666;
+    margin-top: 4px;
+}
+
+.no-models {
+    text-align: center;
+    padding: 40px 20px;
+    color: #666;
+    font-size: 16px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    margin: 20px 0;
 } 

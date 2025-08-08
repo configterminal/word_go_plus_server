@@ -60,24 +60,53 @@
             </div>
         </div>
     </div>
+    <script src="/static/js/utils.js"></script>
     <script>
         // 简单登录态展示
         const user = JSON.parse(localStorage.getItem('user') || 'null');
+        console.log('当前用户信息:', user); // 调试信息
+        
         const userWelcome = document.getElementById('userWelcome');
         const loginLink = document.getElementById('loginLink');
         const profileLink = document.getElementById('profileLink');
         const logoutLink = document.getElementById('logoutLink');
+        
         if (user) {
+            console.log('用户已登录，用户名:', user.Username, '角色:', user.Role); // 调试信息
             userWelcome.innerText = `欢迎，${user.Username}`;
             loginLink.classList.add('d-none');
             profileLink.classList.remove('d-none');
             logoutLink.classList.remove('d-none');
+            
+            // 显示数据库管理入口（所有用户都可以访问）
+            console.log('正在添加数据库管理卡片...'); // 调试信息
+            const adminCard = document.createElement('div');
+            adminCard.className = 'col-md-4';
+            adminCard.innerHTML = `
+                <div class="card portal-card p-4 text-center">
+                    <h4><i class="fas fa-database"></i> 数据库管理</h4>
+                    <p class="text-muted">可视化管理用户、模型、视频等数据</p>
+                    <a href="/admin-database" class="btn btn-outline-warning">进入数据库管理</a>
+                </div>
+            `;
+            
+            // 插入到第一行的开头
+            const firstRow = document.querySelector('.row.justify-content-center');
+            console.log('找到的第一行元素:', firstRow); // 调试信息
+            if (firstRow) {
+                firstRow.insertBefore(adminCard, firstRow.firstChild);
+                console.log('数据库管理卡片已添加到页面'); // 调试信息
+            } else {
+                console.error('未找到第一行元素'); // 调试信息
+            }
         } else {
+            console.log('用户未登录'); // 调试信息
             userWelcome.innerText = '';
             loginLink.classList.remove('d-none');
             profileLink.classList.add('d-none');
             logoutLink.classList.add('d-none');
         }
+        
         function logout() {
             localStorage.removeItem('user');
             window.location.reload();

@@ -78,7 +78,7 @@ class StudyPage {
                 id: 1,
                 title: "Python零基础入门到实战",
                 instructor: "张老师",
-                thumbnail: "https://via.placeholder.com/300x180",
+                thumbnail: Utils.generateWorkThumbnail("Python零基础入门到实战", 300, 180),
                 duration: "12:34:56",
                 students: 12345,
                 rating: 4.8,

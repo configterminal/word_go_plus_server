@@ -21,9 +21,9 @@ func main() {
 	// 数据库初始化
 	fmt.Println("=== 开始初始化数据库 ===")
 	log.Println("开始初始化数据库...")
-	fmt.Println("正在调用 db.InitDB()...")
+	fmt.Println("正在调用 db.InitDBProduction()...")
 
-	db.InitDB()
+	db.InitDBProduction()
 
 	fmt.Println("数据库初始化完成！")
 	log.Println("数据库初始化完成")

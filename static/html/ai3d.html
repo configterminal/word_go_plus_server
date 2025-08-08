@@ -12,8 +12,8 @@
     <header class="header">
         <div class="header-container">
             <div class="header-left">
-                <button class="back-btn">
-                    <i class="fas fa-arrow-left"></i>
+                <button class="back-btn" title="用户中心">
+                    <i class="fas fa-user"></i>
                 </button>
                 <h1 class="logo">NaNa AI 3D</h1>
             </div>
@@ -23,17 +23,44 @@
             </nav>
             
             <div class="header-right">
-                <div class="generation-count">
-                    <i class="fas fa-magic"></i>
-                    <span class="count">0</span>
-                    <span>次生成</span>
+                <!-- 未登录时显示登录按钮 -->
+                <div id="loginSection" class="login-section">
+                    <button class="login-btn" id="loginBtn">
+                        <i class="fas fa-sign-in-alt"></i>
+                        登录
+                    </button>
+                    <a href="/register" class="register-link">
+                        <i class="fas fa-user-plus"></i>
+                        注册
+                    </a>
                 </div>
-                <a href="/tasks" class="tasks-link">
-                    <i class="fas fa-list"></i>
-                    任务列表
-                </a>
-                <div class="user-avatar" onclick="window.location.href='/profile'">
-                    <img src="https://via.placeholder.com/32x32" alt="用户头像">
+                
+                <!-- 已登录时显示用户信息 -->
+                <div id="userSection" class="user-section" style="display: none;">
+                    <div class="user-info">
+                        <span class="user-nickname" id="userNickname">用户</span>
+                        <span class="user-role" id="userRole">普通用户</span>
+                    </div>
+                    <div class="generation-count">
+                        <i class="fas fa-magic"></i>
+                        <span class="count" id="userGenerationCount">0</span>
+                        <span>次生成</span>
+                    </div>
+                    <a href="/tasks" class="tasks-link">
+                        <i class="fas fa-list"></i>
+                        任务列表
+                    </a>
+                    <!-- 数据库管理入口（只有管理员可以访问） -->
+                    <a href="/admin-database" class="admin-db-link" id="adminDbLink" style="display: none;" title="数据库管理">
+                        <i class="fas fa-database"></i>
+                        数据库管理
+                    </a>
+                    <div class="user-avatar" onclick="window.location.href='/profile'">
+                        <img id="userAvatar" src="" alt="用户头像">
+                    </div>
+                    <button class="logout-btn" id="logoutBtn" title="退出登录">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
                 </div>
             </div>
         </div>
@@ -68,7 +95,7 @@
                             <p>点击或拖拽图片到此处</p>
                             <span class="upload-tip">支持 JPG、PNG 格式，最大 10MB</span>
                         </div>
-                        <img src="https://via.placeholder.com/300x300" alt="上传的图片" class="uploaded-image" id="uploadedImage" style="display: none;">
+                        <img src="" alt="上传的图片" class="uploaded-image" id="uploadedImage" style="display: none;">
                     </div>
                     <p class="upload-suggestion">图片上传建议：清晰的主体，简洁的背景，避免复杂纹理</p>
                 </div>
@@ -228,11 +255,45 @@
         </div>
     </div>
 
+    <!-- 登录模态框 -->
+    <div class="modal" id="loginModal">
+        <div class="modal-content login-modal">
+            <div class="modal-header">
+                <h3>用户登录</h3>
+                <button class="close-btn" id="closeLoginModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label for="loginUsername">用户名</label>
+                        <input type="text" id="loginUsername" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="loginPassword">密码</label>
+                        <input type="password" id="loginPassword" class="form-control" required>
+                    </div>
+                    <button type="submit" class="login-submit-btn">
+                        <i class="fas fa-sign-in-alt"></i>
+                        登录
+                    </button>
+                </form>
+                <div class="login-footer">
+                    <span>还没有账号？</span>
+                    <a href="/register" class="register-link">立即注册</a>
+                </div>
+                <div id="loginMsg" class="login-message" style="display: none;"></div>
+            </div>
+        </div>
+    </div>
+
     <!-- 底部声明 -->
     <footer class="footer">
         <p>所有内容均由AI生成仅供参考，请阅读并知悉《NaNa AI 3D服务协议》《NaNa AI 3D隐私协议》</p>
     </footer>
 
+    <script src="/static/js/utils.js"></script>
     <script src="/static/js/ai3d.js"></script>
 </body>
 </html> 

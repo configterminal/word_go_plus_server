@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据库管理 - 管理员后台</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/admin-database.css">
+</head>
+<body>
+    <!-- 顶部导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-database"></i>
+                数据库管理系统
+            </a>
+            <div class="navbar-nav ms-auto">
+                <span class="navbar-text me-3" id="adminInfo">
+                    <i class="fas fa-user-shield"></i>
+                    <span id="adminName">管理员</span>
+                </span>
+                <a class="nav-link" href="/" title="返回首页">
+                    <i class="fas fa-home"></i>
+                </a>
+                <a class="nav-link" href="#" onclick="logout()" title="退出登录">
+                    <i class="fas fa-sign-out-alt"></i>
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="row">
+            <!-- 侧边栏 -->
+            <nav class="col-md-3 col-lg-2 d-md-block bg-light sidebar">
+                <div class="position-sticky pt-3">
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link active" href="#" data-table="users">
+                                <i class="fas fa-users"></i>
+                                用户管理
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" data-table="ai3d_models">
+                                <i class="fas fa-cube"></i>
+                                AI3D模型
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" data-table="videos">
+                                <i class="fas fa-video"></i>
+                                视频管理
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" data-table="courses">
+                                <i class="fas fa-graduation-cap"></i>
+                                课程管理
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" data-table="projects">
+                                <i class="fas fa-folder"></i>
+                                项目管理
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" data-table="orders">
+                                <i class="fas fa-shopping-cart"></i>
+                                订单管理
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" data-table="logs">
+                                <i class="fas fa-list-alt"></i>
+                                系统日志
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <!-- 主内容区域 -->
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
+                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                    <h1 class="h2" id="pageTitle">用户管理</h1>
+                    <div class="btn-toolbar mb-2 mb-md-0">
+                        <div class="btn-group me-2">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="refreshData()">
+                                <i class="fas fa-sync-alt"></i>
+                                刷新
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="exportData()">
+                                <i class="fas fa-download"></i>
+                                导出
+                            </button>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-success" onclick="showAddModal()">
+                            <i class="fas fa-plus"></i>
+                            添加
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 搜索和筛选区域 -->
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="searchInput" placeholder="搜索用户名、昵称、邮箱...">
+                            <button class="btn btn-outline-secondary" type="button" onclick="searchData()">
+                                <i class="fas fa-search"></i>
+                            </button>
+                            <button class="btn btn-outline-info" type="button" onclick="toggleAdvancedFilter()" title="高级筛选">
+                                <i class="fas fa-filter"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="d-flex justify-content-end">
+                            <select class="form-select me-2" id="pageSizeSelect" style="width: auto;">
+                                <option value="10">10条/页</option>
+                                <option value="25">25条/页</option>
+                                <option value="50">50条/页</option>
+                                <option value="100">100条/页</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 高级筛选区域（仅用户管理显示） -->
+                <div class="row mb-3" id="advancedFilter" style="display: none;">
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-filter"></i>
+                                    高级筛选
+                                    <button class="btn btn-sm btn-outline-secondary float-end" onclick="toggleAdvancedFilter()">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-3">
+                                        <label class="form-label">角色</label>
+                                        <select class="form-select" id="roleFilter">
+                                            <option value="">全部角色</option>
+                                            <option value="admin">管理员</option>
+                                            <option value="vip">VIP用户</option>
+                                            <option value="user">普通用户</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label">状态</label>
+                                        <select class="form-select" id="statusFilter">
+                                            <option value="">全部状态</option>
+                                            <option value="active">活跃</option>
+                                            <option value="inactive">非活跃</option>
+                                            <option value="banned">已禁用</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label">注册时间</label>
+                                        <select class="form-select" id="dateFilter">
+                                            <option value="">全部时间</option>
+                                            <option value="today">今天</option>
+                                            <option value="week">本周</option>
+                                            <option value="month">本月</option>
+                                            <option value="year">今年</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label">&nbsp;</label>
+                                        <div>
+                                            <button class="btn btn-primary" onclick="applyAdvancedFilter()">
+                                                <i class="fas fa-search"></i>
+                                                应用筛选
+                                            </button>
+                                            <button class="btn btn-outline-secondary" onclick="clearAdvancedFilter()">
+                                                <i class="fas fa-times"></i>
+                                                清除
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 统计图表区域（仅用户管理显示） -->
+                <div class="row mb-3" id="statsSection" style="display: none;">
+                    <div class="col-md-3">
+                        <div class="card text-white bg-primary">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <h4 class="card-title" id="totalUsers">0</h4>
+                                        <p class="card-text">总用户数</p>
+                                    </div>
+                                    <div>
+                                        <i class="fas fa-users fa-2x"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card text-white bg-success">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <h4 class="card-title" id="activeUsers">0</h4>
+                                        <p class="card-text">活跃用户</p>
+                                    </div>
+                                    <div>
+                                        <i class="fas fa-user-check fa-2x"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card text-white bg-warning">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <h4 class="card-title" id="newUsers">0</h4>
+                                        <p class="card-text">新增用户</p>
+                                    </div>
+                                    <div>
+                                        <i class="fas fa-user-plus fa-2x"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card text-white bg-info">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <h4 class="card-title" id="vipUsers">0</h4>
+                                        <p class="card-text">VIP用户</p>
+                                    </div>
+                                    <div>
+                                        <i class="fas fa-crown fa-2x"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 批量操作工具栏 -->
+                <div class="row mb-3" id="batchToolbar" style="display: none;">
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-body">
+                                <div class="d-flex align-items-center">
+                                    <div class="form-check me-3">
+                                        <input class="form-check-input" type="checkbox" id="selectAll" onchange="toggleSelectAll()">
+                                        <label class="form-check-label" for="selectAll">
+                                            全选
+                                        </label>
+                                    </div>
+                                    <span class="me-3">已选择 <span id="selectedCount">0</span> 项</span>
+                                    <div class="btn-group me-2">
+                                        <button class="btn btn-sm btn-outline-warning" onclick="batchUpdateStatus('active')">
+                                            <i class="fas fa-user-check"></i>
+                                            批量激活
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-secondary" onclick="batchUpdateStatus('inactive')">
+                                            <i class="fas fa-user-times"></i>
+                                            批量禁用
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger" onclick="batchDelete()">
+                                            <i class="fas fa-trash"></i>
+                                            批量删除
+                                        </button>
+                                    </div>
+                                    <button class="btn btn-sm btn-outline-primary" onclick="exportSelected()">
+                                        <i class="fas fa-download"></i>
+                                        导出选中
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 数据表格 -->
+                <div class="table-responsive">
+                    <table class="table table-striped table-sm">
+                        <thead id="tableHeader">
+                            <!-- 表头将通过JavaScript动态生成 -->
+                        </thead>
+                        <tbody id="tableBody">
+                            <!-- 数据行将通过JavaScript动态生成 -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 分页 -->
+                <nav aria-label="分页导航">
+                    <ul class="pagination justify-content-center" id="pagination">
+                        <!-- 分页将通过JavaScript动态生成 -->
+                    </ul>
+                </nav>
+
+                <!-- 统计信息 -->
+                <div class="row mt-3">
+                    <div class="col-md-12">
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i>
+                            总计: <span id="totalCount">0</span> 条记录 | 
+                            当前页: <span id="currentPage">1</span> / <span id="totalPages">1</span>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- 添加/编辑模态框 -->
+    <div class="modal fade" id="dataModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalTitle">添加数据</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="dataForm">
+                        <!-- 表单字段将通过JavaScript动态生成 -->
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="saveData()">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 确认删除模态框 -->
+    <div class="modal fade" id="deleteModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">确认删除</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>确定要删除这条记录吗？此操作不可撤销。</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-danger" onclick="confirmDelete()">确认删除</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/admin-database.js"></script>
+</body>
+</html>

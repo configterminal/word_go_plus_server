@@ -1,25 +1,82 @@
 // AI 3D 页面功能
 class AI3DPage {
     constructor() {
+        this.userID = null; // 从登录状态获取真实用户ID
         this.currentTab = 'image2model';
         this.currentSubTab = 'single';
-        this.selectedModel = 'v2.5';
-        this.selectedPolygon = 'default';
-        this.selectedType = 'combined';
         this.isGenerating = false;
-        this.uploadedImage = null;
         this.currentModelID = null;
         this.ws = null;
-        this.userID = 1; // 模拟用户ID，实际应用中应该从登录状态获取
-        
-        this.init();
+        this.generationCountInfo = null;
+        this.currentUser = null; // 当前登录用户信息
     }
-    
-    init() {
+
+    async init() {
+        console.log('=== AI3D页面 - init函数被调用 ==='); // 调试信息
         this.bindEvents();
-        this.loadInspirationModels();
-        this.setupFileUpload();
+        console.log('AI3D页面 - bindEvents完成，准备调用updateLoginStatus'); // 调试信息
+        this.updateLoginStatus(); // 初始化登录状态显示
+        await this.loadGenerationCountInfo();
         this.connectWebSocket();
+        await this.loadInspirationModels(); // 加载所有模型
+        this.setupFileUpload();
+    }
+
+    // 加载用户生成次数信息
+    async loadGenerationCountInfo() {
+        if (!this.userID) {
+            console.log('用户未登录，跳过生成次数信息加载');
+            return;
+        }
+        
+        try {
+            const response = await fetch(`/api/ai3d/generation-count/${this.userID}`);
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            const data = await response.json();
+            this.generationCountInfo = data;
+            this.updateGenerationCountDisplay();
+        } catch (error) {
+            console.error('获取生成次数信息失败:', error);
+            // 设置默认值
+            this.generationCountInfo = {
+                unlimited: false,
+                show_count: true,
+                daily_count: 0,
+                role_name: '普通用户'
+            };
+            this.updateGenerationCountDisplay();
+        }
+    }
+
+    // 更新生成次数显示
+    updateGenerationCountDisplay() {
+        const countElement = document.getElementById('userGenerationCount');
+        const countContainer = document.querySelector('.generation-count');
+        
+        if (!countElement || !countContainer) return;
+
+        // 如果用户未登录或没有生成次数信息，显示默认值
+        if (!this.userID || !this.generationCountInfo) {
+            countElement.textContent = '0';
+            countContainer.title = '请先登录';
+            return;
+        }
+
+        if (this.generationCountInfo.unlimited) {
+            // 无限制用户显示无限符号
+            countElement.textContent = '∞';
+            countContainer.title = `${this.generationCountInfo.role_name} - 无限生成`;
+        } else if (this.generationCountInfo.show_count) {
+            // 普通用户显示具体次数
+            countElement.textContent = this.generationCountInfo.daily_count;
+            countContainer.title = `${this.generationCountInfo.role_name} - 今日剩余${this.generationCountInfo.daily_count}次`;
+        } else {
+            // 不显示次数
+            countElement.textContent = '';
+            countContainer.title = `${this.generationCountInfo.role_name}`;
+        }
     }
     
     bindEvents() {
@@ -91,9 +148,254 @@ class AI3DPage {
         // 返回按钮
         document.addEventListener('click', (e) => {
             if (e.target.closest('.back-btn')) {
-                window.history.back();
+                window.location.href = '/profile';
             }
         });
+
+        // 登录相关事件
+        this.bindLoginEvents();
+    }
+    
+    // 绑定登录相关事件
+    bindLoginEvents() {
+        // 登录按钮点击事件
+        const loginBtn = document.getElementById('loginBtn');
+        if (loginBtn) {
+            loginBtn.addEventListener('click', () => {
+                this.showLoginModal();
+            });
+        }
+
+        // 关闭登录模态框
+        const closeLoginModal = document.getElementById('closeLoginModal');
+        if (closeLoginModal) {
+            closeLoginModal.addEventListener('click', () => {
+                this.hideLoginModal();
+            });
+        }
+
+        // 登录表单提交
+        const loginForm = document.getElementById('loginForm');
+        if (loginForm) {
+            loginForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                this.handleLogin();
+            });
+        }
+
+        // 退出登录
+        const logoutBtn = document.getElementById('logoutBtn');
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', () => {
+                this.handleLogout();
+            });
+        }
+
+        // 点击模态框外部关闭
+        const loginModal = document.getElementById('loginModal');
+        if (loginModal) {
+            loginModal.addEventListener('click', (e) => {
+                if (e.target === loginModal) {
+                    this.hideLoginModal();
+                }
+            });
+        }
+    }
+
+    // 显示登录模态框
+    showLoginModal() {
+        const loginModal = document.getElementById('loginModal');
+        if (loginModal) {
+            loginModal.classList.add('active');
+            document.getElementById('loginUsername').focus();
+        }
+    }
+
+    // 隐藏登录模态框
+    hideLoginModal() {
+        const loginModal = document.getElementById('loginModal');
+        if (loginModal) {
+            loginModal.classList.remove('active');
+            // 清空表单
+            document.getElementById('loginForm').reset();
+            document.getElementById('loginMsg').style.display = 'none';
+        }
+    }
+
+    // 处理登录
+    async handleLogin() {
+        const username = document.getElementById('loginUsername').value.trim();
+        const password = document.getElementById('loginPassword').value;
+        
+        if (!username || !password) {
+            this.showLoginMessage('请输入用户名和密码', 'error');
+            return;
+        }
+        
+        try {
+            const response = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+            
+            const data = await response.json();
+            
+            if (data && data.code === 0) {
+                // 保存用户信息和token
+                localStorage.setItem('user', JSON.stringify(data.user));
+                localStorage.setItem('token', data.token);
+                this.showLoginMessage('登录成功！', 'success');
+                
+                // 更新UI显示
+                this.updateLoginStatus();
+                
+                // 延迟关闭模态框
+                setTimeout(() => {
+                    this.hideLoginModal();
+                }, 1500);
+            } else {
+                this.showLoginMessage(data.message || '登录失败', 'error');
+            }
+        } catch (error) {
+            this.showLoginMessage('网络错误，请稍后重试', 'error');
+        }
+    }
+
+    // 处理退出登录
+    handleLogout() {
+        localStorage.removeItem('user');
+        localStorage.removeItem('token');
+        
+        // 清理用户状态
+        this.currentUser = null;
+        this.userID = null;
+        this.generationCountInfo = null;
+        
+        // 更新UI显示
+        this.updateLoginStatus();
+        
+        // 关闭WebSocket连接
+        if (this.ws) {
+            this.ws.close();
+            this.ws = null;
+        }
+        
+        this.showNotification('已退出登录', 'info');
+    }
+
+    // 显示登录消息
+    showLoginMessage(message, type) {
+        const msgElement = document.getElementById('loginMsg');
+        if (msgElement) {
+            msgElement.innerText = message;
+            msgElement.className = `login-message ${type}`;
+            msgElement.style.display = 'block';
+            
+            // 如果是成功消息，3秒后自动隐藏
+            if (type === 'success') {
+                setTimeout(() => {
+                    msgElement.style.display = 'none';
+                }, 3000);
+            }
+        }
+    }
+
+    // 更新登录状态显示
+    updateLoginStatus() {
+        console.log('=== AI3D页面 - updateLoginStatus函数被调用 ==='); // 调试信息
+        const user = JSON.parse(localStorage.getItem('user') || 'null');
+        console.log('AI3D页面 - updateLoginStatus - 用户信息:', user); // 调试信息
+        
+        const loginSection = document.getElementById('loginSection');
+        const userSection = document.getElementById('userSection');
+        
+        if (user) {
+            // 用户已登录
+            console.log('AI3D页面 - 用户已登录，角色:', user.Role); // 调试信息
+            if (loginSection) loginSection.style.display = 'none';
+            if (userSection) userSection.style.display = 'flex';
+            
+            // 更新用户信息显示
+            console.log('AI3D页面 - 准备调用updateUserInfo函数'); // 调试信息
+            this.updateUserInfo(user);
+        } else {
+            // 用户未登录
+            console.log('AI3D页面 - 用户未登录'); // 调试信息
+            if (loginSection) loginSection.style.display = 'flex';
+            if (userSection) userSection.style.display = 'none';
+        }
+    }
+
+    // 更新用户信息显示
+    updateUserInfo(user) {
+        console.log('=== AI3D页面 - updateUserInfo函数被调用 ==='); // 调试信息
+        console.log('AI3D页面 - 更新用户信息:', user);
+        
+        this.currentUser = user;
+        // 检查用户ID字段
+        this.userID = user.ID || user.id;
+        console.log('AI3D页面 - 用户ID:', this.userID);
+        
+        // 更新用户昵称
+        const userNickname = document.getElementById('userNickname');
+        if (userNickname) {
+            userNickname.textContent = user.Nickname || user.Username || '用户';
+        }
+        
+        // 更新用户角色
+        const userRole = document.getElementById('userRole');
+        if (userRole) {
+            const roleNames = {
+                'user': '普通用户',
+                'admin': '管理员',
+                'vip': 'VIP用户'
+            };
+            userRole.textContent = roleNames[user.Role] || '普通用户';
+        }
+        
+        // 显示数据库管理入口（只有管理员可以访问）
+        const adminDbLink = document.getElementById('adminDbLink');
+        console.log('AI3D页面 - 查找adminDbLink元素:', adminDbLink); // 调试信息
+        if (adminDbLink) {
+            if (user.Role === 'admin') {
+                console.log('AI3D页面 - 找到adminDbLink元素，用户是管理员，正在显示...'); // 调试信息
+                adminDbLink.style.display = 'inline-block';
+                // 设置链接的href，包含用户ID
+                adminDbLink.href = `/admin-database?user_id=${this.userID}`;
+                console.log('AI3D页面 - 数据库管理入口已显示'); // 调试信息
+            } else {
+                console.log('AI3D页面 - 用户不是管理员，隐藏数据库管理入口'); // 调试信息
+                adminDbLink.style.display = 'none';
+            }
+        } else {
+            console.error('AI3D页面 - 未找到adminDbLink元素'); // 调试信息
+        }
+        
+        // 更新用户头像
+        const userAvatar = document.getElementById('userAvatar');
+        if (userAvatar && user.Avatar) {
+            userAvatar.src = user.Avatar;
+            userAvatar.alt = `${user.Nickname || user.Username || '用户'}的头像`;
+        } else if (userAvatar) {
+            // 如果没有头像，使用默认头像或生成基于用户名的头像
+            userAvatar.src = Utils.generateAvatarPlaceholder(user.Username, 32);
+            userAvatar.alt = `${user.Nickname || user.Username || '用户'}的头像`;
+        }
+        
+        // 更新生成次数信息
+        this.loadGenerationCountInfo();
+    }
+    
+    // 根据用户名生成头像颜色
+    getAvatarColor(username) {
+        if (!username) return 'FB7299';
+        const colors = ['FB7299', '4ECDC4', '45B7D1', '96CEB4', 'FFEAA7', 'DDA0DD', '98D8C8', 'F7DC6F'];
+        let hash = 0;
+        for (let i = 0; i < username.length; i++) {
+            hash = username.charCodeAt(i) + ((hash << 5) - hash);
+        }
+        return colors[Math.abs(hash) % colors.length];
     }
     
     connectWebSocket() {
@@ -252,10 +554,11 @@ class AI3DPage {
         resultContainer.scrollIntoView({ behavior: 'smooth' });
     }
     
-    // 在线预览模型（简单实现）
+    // 在线预览模型（暂时使用测试模式）
     showModelInViewer(modelURL) {
-        // 这里可以集成3D模型查看器，如Three.js
-        window.open(modelURL, '_blank');
+        // 暂时使用测试模式，不传递模型URL
+        const viewerUrl = `/viewer?title=模型预览`;
+        window.open(viewerUrl, '_blank');
     }
     
     // 分享模型
@@ -425,28 +728,24 @@ class AI3DPage {
     }
     
     startGeneration() {
-        if (this.isGenerating) return;
-        
-        // 验证输入
-        if (this.currentTab === 'image2model' && !this.uploadedImage) {
-            this.showNotification('请先上传图片', 'error');
+        if (this.isGenerating) {
+            this.showNotification('正在生成中，请稍候...', 'warning');
             return;
         }
-        
+
+        // 验证输入
         if (this.currentTab === 'text2model') {
             const textInput = document.querySelector('.text-input');
-            if (!textInput.value.trim()) {
+            if (!textInput || !textInput.value.trim()) {
                 this.showNotification('请输入模型描述', 'error');
                 return;
             }
-        }
-        
-        // 检查生成次数
-        const countElement = document.querySelector('.count');
-        const currentCount = parseInt(countElement.textContent);
-        if (currentCount <= 0) {
-            this.showNotification('今日生成次数已用完', 'error');
-            return;
+        } else {
+            const uploadedImage = document.getElementById('uploadedImage');
+            if (!uploadedImage || uploadedImage.src.includes('placeholder')) {
+                this.showNotification('请先上传图片', 'error');
+                return;
+            }
         }
         
         this.isGenerating = true;
@@ -457,9 +756,6 @@ class AI3DPage {
         
         // 调用后端API
         this.callGenerationAPI(requestData);
-        
-        // 减少生成次数
-        countElement.textContent = currentCount - 1;
     }
     
     // 准备生成请求
@@ -522,8 +818,10 @@ class AI3DPage {
             if (data.model_id) {
                 this.currentModelID = data.model_id;
                 this.showNotification('建模任务已开始，请等待...', 'info');
+                // 生成成功后重新加载次数信息
+                this.loadGenerationCountInfo();
             } else {
-                this.handleGenerationError('创建建模任务失败');
+                this.handleGenerationError(data.error || '创建建模任务失败');
             }
         })
         .catch(error => {
@@ -569,7 +867,7 @@ class AI3DPage {
         modal.classList.remove('active');
     }
     
-    filterModels(category) {
+    async filterModels(category) {
         // 移除所有分类标签的激活状态
         document.querySelectorAll('.category-tab').forEach(tab => {
             tab.classList.remove('active');
@@ -581,73 +879,170 @@ class AI3DPage {
             activeTab.classList.add('active');
         }
         
-        // 这里可以添加实际的模型过滤逻辑
-        console.log('过滤分类:', category);
+        try {
+            let url = '/api/ai3d/models';
+            if (category !== 'all') {
+                url += `?category=${category}`;
+            }
+            
+            console.log('筛选请求URL:', url); // 调试日志
+            
+            const response = await fetch(url);
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            const models = await response.json();
+            
+            console.log('筛选结果:', models); // 调试日志
+            
+            const modelsGrid = document.getElementById('modelsGrid');
+            if (models.length === 0) {
+                modelsGrid.innerHTML = '<div class="no-models">该分类暂无模型数据</div>';
+                return;
+            }
+            
+            modelsGrid.innerHTML = models.map(model => `
+                <div class="model-card" data-category="${model.Category}">
+                    <div class="model-card-header">
+                        <img src="${model.ThumbnailURL || '/static/models/models_image/model_1.webp'}" alt="${model.Title}" onerror="this.src='/static/models/models_image/model_1.webp'">
+                        <div class="model-card-overlay">
+                            <div class="model-card-stats">
+                                <span class="stat-item"><i class="fas fa-eye"></i> ${model.ViewCount || 0}</span>
+                                <span class="stat-item"><i class="fas fa-download"></i> ${model.DownloadCount || 0}</span>
+                                <span class="stat-item"><i class="fas fa-heart"></i> ${model.LikeCount || 0}</span>
+                                <span class="stat-item"><i class="fas fa-bookmark"></i> ${model.CollectCount || 0}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="model-card-content">
+                        <div class="model-card-title">${model.Title}</div>
+                        <div class="model-card-description">${model.Description ? (model.Description.length > 120 ? model.Description.substring(0, 120) + '...' : model.Description) : '暂无描述'}</div>
+                        <div class="model-card-meta">
+                            <div class="model-card-author">
+                                <img src="${model.Author?.Avatar || '/static/demo/avatar.jpg'}" alt="${model.Author?.Nickname || '未知用户'}" class="author-avatar" onerror="this.src='/static/demo/avatar.jpg'">
+                                <span class="author-name">${model.Author?.Nickname || model.Author?.Username || '未知用户'}</span>
+                            </div>
+                            <div class="model-card-category">${this.getCategoryName(model.Category)}</div>
+                        </div>
+                        <div class="model-card-tags">
+                            ${model.Tags ? model.Tags.split(',').map(tag => `<span class="tag">${tag.trim()}</span>`).join('') : ''}
+                        </div>
+                        <div class="model-card-status">${this.getStatusText(model.Status)}</div>
+                    </div>
+                    <div class="model-card-actions">
+                        ${model.Status === 'completed' ? 
+                            `<div class="action-buttons">
+                                <button class="action-btn view-btn" onclick="ai3dPage.openModelViewer('${model.Title}', '${model.OutputURL}')" title="查看模型">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="action-btn download-btn" onclick="ai3dPage.downloadModel('${model.OutputURL}', '${model.Title}')" title="下载模型">
+                                    <i class="fas fa-download"></i>
+                                </button>
+                                <button class="action-btn like-btn" onclick="ai3dPage.likeModel(${model.ID})" title="点赞">
+                                    <i class="fas fa-heart"></i>
+                                </button>
+                                <button class="action-btn collect-btn" onclick="ai3dPage.collectModel(${model.ID})" title="收藏">
+                                    <i class="fas fa-bookmark"></i>
+                                </button>
+                            </div>` : 
+                            `<button class="view-model-btn disabled" disabled>
+                                <i class="fas fa-clock"></i>
+                                ${this.getStatusText(model.Status)}
+                            </button>`
+                        }
+                    </div>
+                </div>
+            `).join('');
+        } catch (error) {
+            console.error('筛选模型数据失败:', error);
+            const modelsGrid = document.getElementById('modelsGrid');
+            modelsGrid.innerHTML = '<div class="no-models">筛选模型数据失败</div>';
+        }
     }
     
-    loadInspirationModels() {
-        // 模拟灵感广场的模型数据
-        const models = [
-            {
-                id: 1,
-                title: '绿巨人战士',
-                category: 'character',
-                image: 'https://via.placeholder.com/200x150/4CAF50/ffffff?text=绿巨人'
-            },
-            {
-                id: 2,
-                title: '矮人战士',
-                category: 'character',
-                image: 'https://via.placeholder.com/200x150/FF9800/ffffff?text=矮人'
-            },
-            {
-                id: 3,
-                title: '琥珀玫瑰',
-                category: 'plant',
-                image: 'https://via.placeholder.com/200x150/FF5722/ffffff?text=玫瑰'
-            },
-            {
-                id: 4,
-                title: '抽象雕塑',
-                category: 'scene',
-                image: 'https://via.placeholder.com/200x150/2196F3/ffffff?text=雕塑'
-            },
-            {
-                id: 5,
-                title: '神秘号角',
-                category: 'prop',
-                image: 'https://via.placeholder.com/200x150/9C27B0/ffffff?text=号角'
-            },
-            {
-                id: 6,
-                title: '未来汽车',
-                category: 'vehicle',
-                image: 'https://via.placeholder.com/200x150/607D8B/ffffff?text=汽车'
-            },
-            {
-                id: 7,
-                title: '可爱猫咪',
-                category: 'animal',
-                image: 'https://via.placeholder.com/200x150/795548/ffffff?text=猫咪'
-            },
-            {
-                id: 8,
-                title: '现代建筑',
-                category: 'building',
-                image: 'https://via.placeholder.com/200x150/3F51B5/ffffff?text=建筑'
+    async loadInspirationModels() {
+        try {
+            const response = await fetch('/api/ai3d/models');
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
             }
-        ];
-        
-        const modelsGrid = document.getElementById('modelsGrid');
-        modelsGrid.innerHTML = models.map(model => `
-            <div class="model-card" data-category="${model.category}">
-                <img src="${model.image}" alt="${model.title}">
-                <div class="model-card-info">
-                    <div class="model-card-title">${model.title}</div>
-                    <div class="model-card-category">${this.getCategoryName(model.category)}</div>
+            const models = await response.json();
+            
+            // 调试信息
+            console.log('API返回的模型数据:', models);
+            if (models.length > 0) {
+                console.log('第一个模型的字段:', Object.keys(models[0]));
+                console.log('第一个模型的数据:', models[0]);
+                console.log('第一个模型的Title:', models[0].Title);
+                console.log('第一个模型的Category:', models[0].Category);
+                console.log('第一个模型的Status:', models[0].Status);
+                console.log('第一个模型的ThumbnailURL:', models[0].ThumbnailURL);
+                console.log('第一个模型的OutputURL:', models[0].OutputURL);
+            }
+            
+            const modelsGrid = document.getElementById('modelsGrid');
+            if (models.length === 0) {
+                modelsGrid.innerHTML = '<div class="no-models">暂无模型数据</div>';
+                return;
+            }
+            
+            modelsGrid.innerHTML = models.map(model => `
+                <div class="model-card" data-category="${model.Category}">
+                    <div class="model-card-header">
+                        <img src="${model.ThumbnailURL || '/static/models/models_image/model_1.webp'}" alt="${model.Title}" onerror="this.src='/static/models/models_image/model_1.webp'">
+                        <div class="model-card-overlay">
+                            <div class="model-card-stats">
+                                <span class="stat-item"><i class="fas fa-eye"></i> ${model.ViewCount || 0}</span>
+                                <span class="stat-item"><i class="fas fa-download"></i> ${model.DownloadCount || 0}</span>
+                                <span class="stat-item"><i class="fas fa-heart"></i> ${model.LikeCount || 0}</span>
+                                <span class="stat-item"><i class="fas fa-bookmark"></i> ${model.CollectCount || 0}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="model-card-content">
+                        <div class="model-card-title">${model.Title}</div>
+                        <div class="model-card-description">${model.Description ? (model.Description.length > 120 ? model.Description.substring(0, 120) + '...' : model.Description) : '暂无描述'}</div>
+                        <div class="model-card-meta">
+                            <div class="model-card-author">
+                                <img src="${model.Author?.Avatar || '/static/demo/avatar.jpg'}" alt="${model.Author?.Nickname || '未知用户'}" class="author-avatar" onerror="this.src='/static/demo/avatar.jpg'">
+                                <span class="author-name">${model.Author?.Nickname || model.Author?.Username || '未知用户'}</span>
+                            </div>
+                            <div class="model-card-category">${this.getCategoryName(model.Category)}</div>
+                        </div>
+                        <div class="model-card-tags">
+                            ${model.Tags ? model.Tags.split(',').map(tag => `<span class="tag">${tag.trim()}</span>`).join('') : ''}
+                        </div>
+                        <div class="model-card-status">${this.getStatusText(model.Status)}</div>
+                    </div>
+                    <div class="model-card-actions">
+                        ${model.Status === 'completed' ? 
+                            `<div class="action-buttons">
+                                <button class="action-btn view-btn" onclick="ai3dPage.openModelViewer('${model.Title}', '${model.OutputURL}')" title="查看模型">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="action-btn download-btn" onclick="ai3dPage.downloadModel('${model.OutputURL}', '${model.Title}')" title="下载模型">
+                                    <i class="fas fa-download"></i>
+                                </button>
+                                <button class="action-btn like-btn" onclick="ai3dPage.likeModel(${model.ID})" title="点赞">
+                                    <i class="fas fa-heart"></i>
+                                </button>
+                                <button class="action-btn collect-btn" onclick="ai3dPage.collectModel(${model.ID})" title="收藏">
+                                    <i class="fas fa-bookmark"></i>
+                                </button>
+                            </div>` : 
+                            `<button class="view-model-btn disabled" disabled>
+                                <i class="fas fa-clock"></i>
+                                ${this.getStatusText(model.Status)}
+                            </button>`
+                        }
+                    </div>
                 </div>
-            </div>
-        `).join('');
+            `).join('');
+        } catch (error) {
+            console.error('加载模型数据失败:', error);
+            const modelsGrid = document.getElementById('modelsGrid');
+            modelsGrid.innerHTML = '<div class="no-models">加载模型数据失败</div>';
+        }
     }
     
     getCategoryName(category) {
@@ -664,6 +1059,57 @@ class AI3DPage {
         return categoryNames[category] || '其他';
     }
     
+    getStatusText(status) {
+        const statusNames = {
+            'processing': '生成中',
+            'completed': '已完成',
+            'failed': '生成失败',
+            'cancelled': '已取消'
+        };
+        return statusNames[status] || '未知状态';
+    }
+    
+    openModelViewer(modelTitle, modelUrl) {
+        // 打开模型查看器页面
+        const viewerUrl = `/viewer?title=${encodeURIComponent(modelTitle)}&model=${encodeURIComponent(modelUrl)}`;
+        window.open(viewerUrl, '_blank');
+    }
+    
+    downloadModel(modelUrl, modelTitle) {
+        // 下载模型文件
+        const link = document.createElement('a');
+        link.href = modelUrl;
+        link.download = `${modelTitle}.glb`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        this.showNotification('开始下载模型文件', 'success');
+    }
+    
+    likeModel(modelId) {
+        // 点赞模型
+        if (!this.userID) {
+            this.showNotification('请先登录', 'error');
+            return;
+        }
+        
+        // 这里应该调用后端API来记录点赞
+        this.showNotification('点赞成功', 'success');
+        // TODO: 实现点赞API调用
+    }
+    
+    collectModel(modelId) {
+        // 收藏模型
+        if (!this.userID) {
+            this.showNotification('请先登录', 'error');
+            return;
+        }
+        
+        // 这里应该调用后端API来记录收藏
+        this.showNotification('收藏成功', 'success');
+        // TODO: 实现收藏API调用
+    }
+
     showNotification(message, type = 'info') {
         const notification = document.createElement('div');
         notification.className = 'notification';
@@ -733,5 +1179,7 @@ document.head.appendChild(style);
 // 页面加载完成后初始化
 document.addEventListener('DOMContentLoaded', () => {
     window.ai3dPage = new AI3DPage();
-    console.log('NaNa AI 3D页面已加载完成！');
+    window.ai3dPage.init().then(() => {
+        console.log('NaNa AI 3D页面已加载完成！');
+    });
 }); 
