@@ -1,33 +1,32 @@
 package auth
 
 import (
+	"fmt"
 	"net/http"
+	"strconv"
 	"time"
-	"word_go_plus_server/internal/db"
-	"word_go_plus_server/internal/models"
-	"word_go_plus_server/internal/utils"
+
+	"word_go_plus_server/internal/services"
 
 	"github.com/gin-gonic/gin"
 )
 
-// RegisterRequest 注册请求结构
-type RegisterRequest struct {
-	Username string `json:"username" binding:"required,min=3,max=20"`
-	Password string `json:"password" binding:"required,min=6,max=50"`
-	Email    string `json:"email" binding:"required,email"`
-	Nickname string `json:"nickname" binding:"required,min=2,max=20"`
-	Avatar   string `json:"avatar"` // 头像字段，可选
+// AuthHandler 认证处理器
+type AuthHandler struct {
+	authService *services.AuthService
 }
 
-// LoginRequest 登录请求结构
-type LoginRequest struct {
-	Username string `json:"username" binding:"required"`
-	Password string `json:"password" binding:"required"`
+// NewAuthHandler 创建新的认证处理器
+func NewAuthHandler() *AuthHandler {
+	return &AuthHandler{
+		authService: services.NewAuthService(),
+	}
 }
 
 // Register 用户注册
-func Register(c *gin.Context) {
-	var req RegisterRequest
+func (h *AuthHandler) Register(c *gin.Context) {
+	var req services.RegisterRequest
+
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"code":    1,
@@ -36,90 +35,27 @@ func Register(c *gin.Context) {
 		return
 	}
 
-	// 检查用户名是否已存在
-	var existingUser models.User
-	if err := db.DB.Where("username = ?", req.Username).First(&existingUser).Error; err == nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"code":    1,
-			"message": "用户名已存在",
-		})
-		return
-	}
-
-	// 检查邮箱是否已存在
-	if err := db.DB.Where("email = ?", req.Email).First(&existingUser).Error; err == nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"code":    1,
-			"message": "邮箱已被注册",
-		})
-		return
-	}
-
-	// 加密密码
-	hashedPassword, err := utils.HashPassword(req.Password)
+	// 通过Service层处理注册
+	user, err := h.authService.Register(&req)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
+		c.JSON(http.StatusBadRequest, gin.H{
 			"code":    1,
-			"message": "密码加密失败",
+			"message": err.Error(),
 		})
 		return
 	}
 
-	// 处理头像
-	avatarURL := req.Avatar
-	if avatarURL == "" {
-		// 如果没有提供头像，随机选择一个默认头像
-		defaultAvatars := []string{
-			"/static/source/defalt_head_imag/defalt_1.webp",
-			"/static/source/defalt_head_imag/defalt_2.webp",
-			"/static/source/defalt_head_imag/defalt_3.webp",
-		}
-		randomIndex := time.Now().UnixNano() % int64(len(defaultAvatars))
-		avatarURL = defaultAvatars[randomIndex]
-	}
-
-	// 创建用户
-	now := time.Now()
-	user := models.User{
-		Username:             req.Username,
-		Password:             hashedPassword,
-		Email:                req.Email,
-		Nickname:             req.Nickname,
-		Role:                 models.RoleUser,
-		Avatar:               avatarURL,
-		Bio:                  "",
-		Gender:               "",
-		Location:             "",
-		Website:              "",
-		WorksCount:           0,
-		FollowersCount:       0,
-		FollowingCount:       0,
-		LikesCount:           0,
-		DailyGenerationCount: 20,
-		LastResetDate:        &now,
-		Status:               "active",
-	}
-
-	if err := db.DB.Create(&user).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"code":    1,
-			"message": "创建用户失败",
-		})
-		return
-	}
-
-	// 返回用户信息（不包含密码）
-	user.Password = ""
 	c.JSON(http.StatusOK, gin.H{
 		"code":    0,
 		"message": "注册成功",
-		"user":    user,
+		"data":    user,
 	})
 }
 
 // Login 用户登录
-func Login(c *gin.Context) {
-	var req LoginRequest
+func (h *AuthHandler) Login(c *gin.Context) {
+	var req services.LoginRequest
+
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"code":    1,
@@ -128,51 +64,22 @@ func Login(c *gin.Context) {
 		return
 	}
 
-	// 查找用户
-	var user models.User
-	if err := db.DB.Where("username = ?", req.Username).First(&user).Error; err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{
-			"code":    1,
-			"message": "用户名或密码错误",
-		})
-		return
-	}
-
-	// 验证密码
-	if !utils.CheckPassword(req.Password, user.Password) {
-		c.JSON(http.StatusUnauthorized, gin.H{
-			"code":    1,
-			"message": "用户名或密码错误",
-		})
-		return
-	}
-
-	// 检查用户状态
-	if user.Status != "active" {
-		c.JSON(http.StatusForbidden, gin.H{
-			"code":    1,
-			"message": "账户已被禁用",
-		})
-		return
-	}
-
-	// 更新最后登录时间
-	now := time.Now()
-	user.LastLoginAt = &now
-	db.DB.Save(&user)
-
-	// 生成token（这里简化处理，实际项目中应该使用JWT）
-	token, err := utils.GenerateToken()
+	// 通过Service层处理登录
+	user, err := h.authService.Login(&req)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
+		c.JSON(http.StatusUnauthorized, gin.H{
 			"code":    1,
-			"message": "生成token失败",
+			"message": err.Error(),
 		})
 		return
 	}
 
-	// 返回用户信息（不包含密码）
-	user.Password = ""
+	// 设置用户ID到上下文（用于后续中间件）
+	c.Set("user_id", user.ID)
+
+	// 生成简单的token（临时方案，后续实现JWT）
+	token := fmt.Sprintf("user_%d_%d", user.ID, time.Now().Unix())
+
 	c.JSON(http.StatusOK, gin.H{
 		"code":    0,
 		"message": "登录成功",
@@ -182,30 +89,139 @@ func Login(c *gin.Context) {
 }
 
 // GetCurrentUser 获取当前用户信息
-func GetCurrentUser(c *gin.Context) {
-	// 从请求头获取用户ID（简化处理，实际项目中应该从JWT token中解析）
-	userID := c.GetHeader("X-User-ID")
-	if userID == "" {
+func (h *AuthHandler) GetCurrentUser(c *gin.Context) {
+	// 从上下文获取用户ID（假设通过中间件设置）
+	userID, exists := c.Get("user_id")
+	if !exists {
 		c.JSON(http.StatusUnauthorized, gin.H{
 			"code":    1,
-			"message": "未登录",
+			"message": "用户未登录",
 		})
 		return
 	}
 
-	var user models.User
-	if err := db.DB.First(&user, userID).Error; err != nil {
-		c.JSON(http.StatusNotFound, gin.H{
+	// 通过Service层获取用户信息
+	user, err := h.authService.GetCurrentUser(userID.(uint))
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
 			"code":    1,
-			"message": "用户不存在",
+			"message": err.Error(),
 		})
 		return
 	}
 
-	// 返回用户信息（不包含密码）
-	user.Password = ""
 	c.JSON(http.StatusOK, gin.H{
 		"code": 0,
-		"user": user,
+		"data": user,
 	})
-} 
+}
+
+// UpdateProfile 更新用户资料
+func (h *AuthHandler) UpdateProfile(c *gin.Context) {
+	// 从上下文获取用户ID
+	userID, exists := c.Get("user_id")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"code":    1,
+			"message": "用户未登录",
+		})
+		return
+	}
+
+	var req services.UpdateProfileRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"code":    1,
+			"message": "请求参数错误: " + err.Error(),
+		})
+		return
+	}
+
+	// 通过Service层更新用户资料
+	user, err := h.authService.UpdateUserProfile(userID.(uint), &req)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"code":    1,
+			"message": err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"code":    0,
+		"message": "资料更新成功",
+		"data":    user,
+	})
+}
+
+// ChangePassword 修改密码
+func (h *AuthHandler) ChangePassword(c *gin.Context) {
+	// 从上下文获取用户ID
+	userID, exists := c.Get("user_id")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"code":    1,
+			"message": "用户未登录",
+		})
+		return
+	}
+
+	var req services.ChangePasswordRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"code":    1,
+			"message": "请求参数错误: " + err.Error(),
+		})
+		return
+	}
+
+	// 通过Service层修改密码
+	err := h.authService.ChangePassword(userID.(uint), &req)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"code":    1,
+			"message": err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"code":    0,
+		"message": "密码修改成功",
+	})
+}
+
+// GetUserByID 根据ID获取用户信息（公开接口）
+func (h *AuthHandler) GetUserByID(c *gin.Context) {
+	userIDStr := c.Param("id")
+	userID, err := strconv.ParseUint(userIDStr, 10, 32)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"code":    1,
+			"message": "无效的用户ID",
+		})
+		return
+	}
+
+	// 通过Service层获取用户信息
+	user, err := h.authService.GetCurrentUser(uint(userID))
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{
+			"code":    1,
+			"message": err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"code": 0,
+		"data": user,
+	})
+}
+
+// 为了保持向后兼容，保留原有的函数名
+var (
+	Register       = NewAuthHandler().Register
+	Login          = NewAuthHandler().Login
+	GetCurrentUser = NewAuthHandler().GetCurrentUser
+)

@@ -195,6 +195,47 @@
                     <h2><i class="fas fa-sparkles"></i> 灵感广场</h2>
                 </div>
 
+                <!-- 搜索栏 -->
+                <div class="search-section">
+                    <form id="modelSearchForm" class="search-form">
+                        <div class="search-row">
+                            <div class="search-field">
+                                <label for="searchTheme">主题</label>
+                                <input type="text" id="searchTheme" placeholder="模型描述/主题" class="search-input">
+                            </div>
+                            <div class="search-field">
+                                <label for="searchUsername">用户名</label>
+                                <input type="text" id="searchUsername" placeholder="用户名" class="search-input">
+                            </div>
+                            <div class="search-field">
+                                <label for="searchUserId">用户ID</label>
+                                <input type="text" id="searchUserId" placeholder="用户ID" class="search-input">
+                            </div>
+                            <div class="search-field">
+                                <label for="searchDate">时间</label>
+                                <input type="date" id="searchDate" class="search-input">
+                            </div>
+                            <div class="search-field">
+                                <label>&nbsp;</label>
+                                <button type="submit" class="search-btn">
+                                    <i class="fas fa-search"></i>
+                                    搜索
+                                </button>
+                            </div>
+                        </div>
+                        <div class="search-actions">
+                            <button type="button" class="clear-search-btn" onclick="clearSearch()">
+                                <i class="fas fa-times"></i>
+                                清空搜索
+                            </button>
+                            <button type="button" class="refresh-btn" onclick="refreshModels()">
+                                <i class="fas fa-sync-alt"></i>
+                                刷新
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
                 <div class="category-tabs">
                     <button class="category-tab active" data-category="all">全部</button>
                     <button class="category-tab" data-category="character">人物角色</button>

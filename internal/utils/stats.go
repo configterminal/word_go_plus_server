@@ -15,7 +15,8 @@ func UpdateUserWorksCount(userID uint) error {
 		return err
 	}
 	
-	// 统计视频数量
+	// 统计视频数量 - 暂时注释，等待模型定义完善
+	/*
 	var videoCount int64
 	if err := db.DB.Model(&models.Video{}).Where("user_id = ?", userID).Count(&videoCount).Error; err != nil {
 		return err
@@ -23,11 +24,13 @@ func UpdateUserWorksCount(userID uint) error {
 	
 	// 统计普通模型数量
 	var modelCount int64
-	if err := db.DB.Model(&models.Model{}).Where("user_id = ?", userID).Count(&modelCount).Error; err != nil {
+	if err := db.DB.Model(&models.Model{}).Where("user_id ?", userID).Count(&modelCount).Error; err != nil {
 		return err
 	}
+	*/
 	
-	count = ai3dCount + videoCount + modelCount
+	// 暂时只统计AI3D模型数量
+	count = ai3dCount
 	
 	// 更新用户作品数量
 	return db.DB.Model(&models.User{}).Where("id = ?", userID).Update("works_count", count).Error
@@ -63,13 +66,16 @@ func UpdateUserLikesCount(userID uint) error {
 		return err
 	}
 	
-	// 统计视频的点赞数
+	// 统计视频的点赞数 - 暂时注释，等待模型定义完善
+	/*
 	var videoLikes int64
 	if err := db.DB.Model(&models.Video{}).Where("user_id = ?", userID).Select("COALESCE(SUM(like_count), 0)").Scan(&videoLikes).Error; err != nil {
 		return err
 	}
+	*/
 	
-	totalLikes = ai3dLikes + videoLikes
+	// 暂时只统计AI3D模型的点赞数
+	totalLikes = ai3dLikes
 	
 	return db.DB.Model(&models.User{}).Where("id = ?", userID).Update("likes_count", totalLikes).Error
 }

@@ -30,12 +30,35 @@ class AI3DPage {
         }
         
         try {
-            const response = await fetch(`/api/ai3d/generation-count/${this.userID}`);
+            const token = localStorage.getItem('token');
+            const headers = {
+                'Content-Type': 'application/json'
+            };
+            
+            if (token) {
+                headers['Authorization'] = `Bearer ${token}`;
+            }
+            
+            const response = await fetch(`/api/ai3d/user/generation-count`, {
+                method: 'GET',
+                headers: headers
+            });
             if (!response.ok) {
                 throw new Error(`HTTP error! status: ${response.status}`);
             }
             const data = await response.json();
-            this.generationCountInfo = data;
+            
+            if (data.code === 0 && data.data) {
+                this.generationCountInfo = {
+                    unlimited: data.data.remaining_count === -1,
+                    show_count: true,
+                    daily_count: data.data.remaining_count,
+                    role_name: '普通用户'
+                };
+            } else {
+                throw new Error(data.message || '获取生成次数信息失败');
+            }
+            
             this.updateGenerationCountDisplay();
         } catch (error) {
             console.error('获取生成次数信息失败:', error);
@@ -133,6 +156,15 @@ class AI3DPage {
                 this.filterModels(category);
             }
         });
+
+        // 搜索表单提交
+        const searchForm = document.getElementById('modelSearchForm');
+        if (searchForm) {
+            searchForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                this.performSearch();
+            });
+        }
         
         // 模态框关闭
         document.addEventListener('click', (e) => {
@@ -712,6 +744,7 @@ class AI3DPage {
             return;
         }
         
+        // 显示预览
         const reader = new FileReader();
         reader.onload = (e) => {
             const uploadedImage = document.getElementById('uploadedImage');
@@ -725,6 +758,45 @@ class AI3DPage {
             this.showNotification('图片上传成功', 'success');
         };
         reader.readAsDataURL(file);
+        
+        // 上传文件到服务器
+        this.uploadFileToServer(file);
+    }
+    
+    // 上传文件到服务器
+    async uploadFileToServer(file) {
+        try {
+            const formData = new FormData();
+            formData.append('image', file);
+            
+            const token = localStorage.getItem('token');
+            const headers = {};
+            
+            if (token) {
+                headers['Authorization'] = `Bearer ${token}`;
+            }
+            
+            const response = await fetch('/api/ai3d/upload', {
+                method: 'POST',
+                headers: headers,
+                body: formData
+            });
+            
+            if (!response.ok) {
+                throw new Error(`上传失败: ${response.status}`);
+            }
+            
+            const data = await response.json();
+            if (data.code === 0) {
+                this.uploadedImageURL = data.data.url;
+                this.showNotification('图片已上传到服务器', 'success');
+            } else {
+                throw new Error(data.message || '上传失败');
+            }
+        } catch (error) {
+            console.error('文件上传失败:', error);
+            this.showNotification('图片上传失败: ' + error.message, 'error');
+        }
     }
     
     startGeneration() {
@@ -767,10 +839,9 @@ class AI3DPage {
             const textInput = document.querySelector('.text-input');
             inputContent = textInput ? textInput.value.trim() : '';
         } else {
-            // 对于图片，这里应该处理图片上传
-            const uploadedImage = document.getElementById('uploadedImage');
-            if (uploadedImage && uploadedImage.src && !uploadedImage.src.includes('placeholder')) {
-                inputContent = uploadedImage.src;
+            // 对于图片，使用上传后的URL
+            if (this.uploadedImageURL) {
+                inputContent = this.uploadedImageURL;
             } else {
                 throw new Error('请先上传图片');
             }
@@ -793,7 +864,6 @@ class AI3DPage {
         const generationType = activeTypeBtn ? activeTypeBtn.dataset.type : 'combined';
         
         return {
-            user_id: this.userID,
             title: `3D模型 - ${inputType === 'text' ? '文本生成' : '图片生成'}`,
             description: inputContent.substring(0, 100) + (inputContent.length > 100 ? '...' : ''),
             input_type: inputType,
@@ -801,27 +871,35 @@ class AI3DPage {
             model_version: modelVersion,
             polygon_count: polygonCount,
             generation_type: generationType,
-            category: 'general'
+            category: 'general',
+            is_public: true
         };
     }
     
     callGenerationAPI(requestData) {
-        fetch('/api/ai3d/generate', {
+        const token = localStorage.getItem('token');
+        const headers = {
+            'Content-Type': 'application/json'
+        };
+        
+        if (token) {
+            headers['Authorization'] = `Bearer ${token}`;
+        }
+        
+        fetch('/api/ai3d/models', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
+            headers: headers,
             body: JSON.stringify(requestData)
         })
         .then(response => response.json())
         .then(data => {
-            if (data.model_id) {
-                this.currentModelID = data.model_id;
+            if (data.code === 0 && data.data && data.data.model_id) {
+                this.currentModelID = data.data.model_id;
                 this.showNotification('建模任务已开始，请等待...', 'info');
                 // 生成成功后重新加载次数信息
                 this.loadGenerationCountInfo();
             } else {
-                this.handleGenerationError(data.error || '创建建模任务失败');
+                this.handleGenerationError(data.message || '创建建模任务失败');
             }
         })
         .catch(error => {
@@ -919,8 +997,8 @@ class AI3DPage {
                         <div class="model-card-description">${model.Description ? (model.Description.length > 120 ? model.Description.substring(0, 120) + '...' : model.Description) : '暂无描述'}</div>
                         <div class="model-card-meta">
                             <div class="model-card-author">
-                                <img src="${model.Author?.Avatar || '/static/demo/avatar.jpg'}" alt="${model.Author?.Nickname || '未知用户'}" class="author-avatar" onerror="this.src='/static/demo/avatar.jpg'">
-                                <span class="author-name">${model.Author?.Nickname || model.Author?.Username || '未知用户'}</span>
+                                <img src="${model.User?.Avatar || '/static/source/defalt_head_imag/defalt_1.webp'}" alt="${model.User?.Nickname || '未知用户'}" class="author-avatar" onerror="this.src='/static/source/defalt_head_imag/defalt_1.webp'">
+                                <span class="author-name">${model.User?.Nickname || model.User?.Username || '未知用户'}</span>
                             </div>
                             <div class="model-card-category">${this.getCategoryName(model.Category)}</div>
                         </div>
@@ -1004,8 +1082,8 @@ class AI3DPage {
                         <div class="model-card-description">${model.Description ? (model.Description.length > 120 ? model.Description.substring(0, 120) + '...' : model.Description) : '暂无描述'}</div>
                         <div class="model-card-meta">
                             <div class="model-card-author">
-                                <img src="${model.Author?.Avatar || '/static/demo/avatar.jpg'}" alt="${model.Author?.Nickname || '未知用户'}" class="author-avatar" onerror="this.src='/static/demo/avatar.jpg'">
-                                <span class="author-name">${model.Author?.Nickname || model.Author?.Username || '未知用户'}</span>
+                                <img src="${model.User?.Avatar || '/static/source/defalt_head_imag/defalt_1.webp'}" alt="${model.User?.Nickname || '未知用户'}" class="author-avatar" onerror="this.src='/static/source/defalt_head_imag/defalt_1.webp'">
+                                <span class="author-name">${model.User?.Nickname || model.User?.Username || '未知用户'}</span>
                             </div>
                             <div class="model-card-category">${this.getCategoryName(model.Category)}</div>
                         </div>
@@ -1142,6 +1220,153 @@ class AI3DPage {
                 document.body.removeChild(notification);
             }, 300);
         }, 3000);
+    }
+
+    // 执行搜索
+    performSearch() {
+        const searchTheme = document.getElementById('searchTheme').value.trim();
+        const searchUsername = document.getElementById('searchUsername').value.trim();
+        const searchUserId = document.getElementById('searchUserId').value.trim();
+        const searchDate = document.getElementById('searchDate').value;
+
+        // 构建搜索参数
+        const searchParams = {};
+        if (searchTheme) searchParams.theme = searchTheme;
+        if (searchUsername) searchParams.username = searchUsername;
+        if (searchUserId) searchParams.user_id = searchUserId;
+        if (searchDate) searchParams.date = searchDate;
+
+        console.log('执行搜索，参数:', searchParams);
+        
+        // 调用搜索API
+        this.searchModels(searchParams);
+    }
+
+    // 搜索模型
+    async searchModels(searchParams) {
+        try {
+            const queryString = new URLSearchParams(searchParams).toString();
+            const response = await fetch(`/api/ai3d/models/search?${queryString}`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error(`搜索失败: ${response.status}`);
+            }
+
+            const data = await response.json();
+            console.log('搜索结果:', data);
+            
+            // 更新模型显示
+            this.displaySearchResults(data);
+            
+        } catch (error) {
+            console.error('搜索模型失败:', error);
+            this.showNotification('搜索失败，请稍后重试', 'error');
+        }
+    }
+
+    // 显示搜索结果
+    displaySearchResults(searchResults) {
+        const modelsGrid = document.getElementById('modelsGrid');
+        if (!modelsGrid) return;
+
+        // 清空现有内容
+        modelsGrid.innerHTML = '';
+
+        if (!searchResults || searchResults.length === 0) {
+            modelsGrid.innerHTML = '<div class="no-results">没有找到匹配的模型</div>';
+            return;
+        }
+
+        // 显示搜索结果
+        searchResults.forEach(model => {
+            const modelCard = this.createModelCard(model);
+            modelsGrid.appendChild(modelCard);
+        });
+
+        this.showNotification(`找到 ${searchResults.length} 个匹配的模型`, 'success');
+    }
+
+    // 清空搜索
+    clearSearch() {
+        document.getElementById('searchTheme').value = '';
+        document.getElementById('searchUsername').value = '';
+        document.getElementById('searchUserId').value = '';
+        document.getElementById('searchDate').value = '';
+        
+        // 重新加载所有模型
+        this.loadInspirationModels();
+        this.showNotification('搜索条件已清空', 'info');
+    }
+
+    // 刷新模型
+    refreshModels() {
+        this.loadInspirationModels();
+        this.showNotification('模型列表已刷新', 'success');
+    }
+
+    // 创建模型卡片
+    createModelCard(model) {
+        const modelCard = document.createElement('div');
+        modelCard.className = 'model-card';
+        modelCard.setAttribute('data-category', model.Category);
+        
+        modelCard.innerHTML = `
+            <div class="model-card-header">
+                <img src="${model.ThumbnailURL || '/static/models/models_image/model_1.webp'}" alt="${model.Title}" onerror="this.src='/static/models/models_image/model_1.webp'">
+                <div class="model-card-overlay">
+                    <div class="model-card-stats">
+                        <span class="stat-item"><i class="fas fa-eye"></i> ${model.ViewCount || 0}</span>
+                        <span class="stat-item"><i class="fas fa-download"></i> ${model.DownloadCount || 0}</span>
+                        <span class="stat-item"><i class="fas fa-heart"></i> ${model.LikeCount || 0}</span>
+                        <span class="stat-item"><i class="fas fa-bookmark"></i> ${model.CollectCount || 0}</span>
+                    </div>
+                </div>
+            </div>
+            <div class="model-card-content">
+                <div class="model-card-title">${model.Title}</div>
+                <div class="model-card-description">${model.Description ? (model.Description.length > 120 ? model.Description.substring(0, 120) + '...' : model.Description) : '暂无描述'}</div>
+                <div class="model-card-meta">
+                    <div class="model-card-author">
+                        <img src="${model.User?.Avatar || '/static/source/defalt_head_imag/defalt_1.webp'}" alt="${model.User?.Nickname || '未知用户'}" class="author-avatar" onerror="this.src='/static/source/defalt_head_imag/defalt_1.webp'">
+                        <span class="author-name">${model.User?.Nickname || model.User?.Username || '未知用户'}</span>
+                    </div>
+                    <div class="model-card-category">${this.getCategoryName(model.Category)}</div>
+                </div>
+                <div class="model-card-tags">
+                    ${model.Tags ? model.Tags.split(',').map(tag => `<span class="tag">${tag.trim()}</span>`).join('') : ''}
+                </div>
+                <div class="model-card-status">${this.getStatusText(model.Status)}</div>
+            </div>
+            <div class="model-card-actions">
+                ${model.Status === 'completed' ? 
+                    `<div class="action-buttons">
+                        <button class="action-btn view-btn" onclick="ai3dPage.openModelViewer('${model.Title}', '${model.OutputURL}')" title="查看模型">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        <button class="action-btn download-btn" onclick="ai3dPage.downloadModel('${model.OutputURL}', '${model.Title}')" title="下载模型">
+                            <i class="fas fa-download"></i>
+                        </button>
+                        <button class="action-btn like-btn" onclick="ai3dPage.likeModel(${model.ID})" title="点赞">
+                            <i class="fas fa-heart"></i>
+                        </button>
+                        <button class="action-btn collect-btn" onclick="ai3dPage.collectModel(${model.ID})" title="收藏">
+                            <i class="fas fa-bookmark"></i>
+                        </button>
+                    </div>` : 
+                    `<button class="view-model-btn disabled" disabled>
+                        <i class="fas fa-clock"></i>
+                        ${this.getStatusText(model.Status)}
+                    </button>`
+                }
+            </div>
+        `;
+        
+        return modelCard;
     }
 }
 

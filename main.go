@@ -8,7 +8,7 @@ import (
 )
 
 func main() {
-	fmt.Println("=== 服务器启动开始 ===")
+	fmt.Println("=== 简化版服务器启动开始 ===")
 
 	// 添加 panic 恢复
 	defer func() {
@@ -21,9 +21,9 @@ func main() {
 	// 数据库初始化
 	fmt.Println("=== 开始初始化数据库 ===")
 	log.Println("开始初始化数据库...")
-	fmt.Println("正在调用 db.InitDBProduction()...")
+	fmt.Println("正在调用 db.InitDB()...")
 
-	db.InitDBProduction()
+	db.InitDB()
 
 	fmt.Println("数据库初始化完成！")
 	log.Println("数据库初始化完成")
@@ -42,7 +42,7 @@ func main() {
 
 	// 启动服务器
 	fmt.Println("=== 开始启动服务器 ===")
-	log.Println("开始启动服务器，监听端口 :8080")
+	log.Println("服务器正在启动，监听端口 :8080")
 	fmt.Println("服务器正在启动，监听端口 :8080...")
 	fmt.Println("访问地址: http://localhost:8080")
 

@@ -5,9 +5,8 @@ import (
 	"log"
 	"time"
 
-	"word_go_plus_server/internal/db"
-	"word_go_plus_server/internal/models"
 	"word_go_plus_server/internal/queue"
+	"word_go_plus_server/internal/services"
 	"word_go_plus_server/internal/utils"
 	"word_go_plus_server/internal/websocket"
 )
@@ -16,6 +15,7 @@ import (
 type Processor struct {
 	wsManager    *websocket.Manager
 	queueManager *queue.Manager
+	ai3dService  *services.AI3DService
 }
 
 // 创建新的AI3D处理器
@@ -23,8 +23,9 @@ func NewProcessor(wsManager *websocket.Manager, queueManager *queue.Manager) *Pr
 	p := &Processor{
 		wsManager:    wsManager,
 		queueManager: queueManager,
+		ai3dService:  services.NewAI3DService(),
 	}
-	
+
 	if queueManager != nil {
 		queueManager.RegisterHandler(queue.TaskType3DModel, p.handle3DModelTask)
 	}
@@ -35,10 +36,10 @@ func NewProcessor(wsManager *websocket.Manager, queueManager *queue.Manager) *Pr
 func (p *Processor) ProcessModel(modelID uint, userID uint, inputType string, inputContent string, modelVersion string, polygonCount string) error {
 	// 创建任务数据
 	taskData := map[string]interface{}{
-		"input_type":     inputType,
-		"input_content":  inputContent,
-		"model_version":  modelVersion,
-		"polygon_count":  polygonCount,
+		"input_type":    inputType,
+		"input_content": inputContent,
+		"model_version": modelVersion,
+		"polygon_count": polygonCount,
 	}
 
 	// 添加到队列
@@ -73,14 +74,14 @@ func (p *Processor) ProcessModel(modelID uint, userID uint, inputType string, in
 func (p *Processor) handle3DModelTask(task *queue.Task) error {
 	modelID := task.ModelID
 	userID := task.UserID
-	
+
 	// 获取输入数据（用于日志记录）
 	inputType, _ := task.Data["input_type"].(string)
 	inputContent, _ := task.Data["input_content"].(string)
-	
-	log.Printf("开始处理3D模型任务: %s, 模型ID: %d, 用户ID: %d, 输入类型: %s, 输入内容: %s", 
+
+	log.Printf("开始处理3D模型任务: %s, 模型ID: %d, 用户ID: %d, 输入类型: %s, 输入内容: %s",
 		task.ID, modelID, userID, inputType, inputContent)
-	
+
 	// 使用模拟处理
 	return p.executeModelingStepsWithQueue(task)
 }
@@ -89,7 +90,7 @@ func (p *Processor) handle3DModelTask(task *queue.Task) error {
 func (p *Processor) executeModelingStepsWithQueue(task *queue.Task) error {
 	modelID := task.ModelID
 	userID := task.UserID
-	
+
 	steps := []struct {
 		name     string
 		duration time.Duration
@@ -108,29 +109,31 @@ func (p *Processor) executeModelingStepsWithQueue(task *queue.Task) error {
 		if p.queueManager != nil {
 			p.queueManager.UpdateTaskProgress(task.ID, step.progress, step.name)
 		}
-		
+
 		// 发送WebSocket通知
 		if p.wsManager != nil {
 			p.wsManager.SendProgress(userID, modelID, "processing", step.progress, step.name)
 		}
-		
+
 		// 模拟处理时间
 		time.Sleep(step.duration)
 	}
 
-	// 更新模型状态为完成（需要实际的模型文件路径）
-	p.updateModelSuccess(modelID, "", "")
-	
+	// 通过Service层更新模型状态
+	if err := p.ai3dService.UpdateModelSuccess(modelID, "", ""); err != nil {
+		log.Printf("更新模型状态失败: %v", err)
+	}
+
 	// 更新用户作品统计
 	if err := utils.UpdateUserWorksCount(userID); err != nil {
 		log.Printf("更新用户作品统计失败: %v", err)
 	}
-	
+
 	// 发送完成通知
 	if p.wsManager != nil {
 		p.wsManager.SendStatus(userID, modelID, "completed", "模型生成完成")
 	}
-	
+
 	// 更新任务状态
 	if p.queueManager != nil {
 		p.queueManager.UpdateTaskProgress(task.ID, 100, "生成完成")
@@ -159,40 +162,24 @@ func (p *Processor) executeModelingSteps(modelID uint, userID uint, inputType st
 		if p.wsManager != nil {
 			p.wsManager.SendProgress(userID, modelID, "processing", step.progress, step.name)
 		}
-		
+
 		// 模拟处理时间
 		time.Sleep(step.duration)
 	}
 
-	// 更新模型状态为完成（需要实际的模型文件路径）
-	p.updateModelSuccess(modelID, "", "")
-	
+	// 通过Service层更新模型状态
+	if err := p.ai3dService.UpdateModelSuccess(modelID, "", ""); err != nil {
+		log.Printf("更新模型状态失败: %v", err)
+	}
+
 	// 更新用户作品统计
 	if err := utils.UpdateUserWorksCount(userID); err != nil {
 		log.Printf("更新用户作品统计失败: %v", err)
 	}
-	
+
 	// 发送完成通知
 	if p.wsManager != nil {
 		p.wsManager.SendStatus(userID, modelID, "completed", "模型生成完成")
-	}
-}
-
-// 更新模型成功状态
-func (p *Processor) updateModelSuccess(modelID uint, outputURL, thumbnailURL string) {
-	var model models.AI3DModel
-	if err := db.DB.First(&model, modelID).Error; err != nil {
-		log.Printf("查找模型失败: %v", err)
-		return
-	}
-
-	model.Status = "completed"
-	model.OutputURL = outputURL
-	model.ThumbnailURL = thumbnailURL
-	model.GenerationTime = int(time.Now().Unix())
-
-	if err := db.DB.Save(&model).Error; err != nil {
-		log.Printf("更新模型状态失败: %v", err)
 	}
 }
 
@@ -210,14 +197,9 @@ func (p *Processor) CancelModel(modelID uint, userID uint) error {
 		}
 	}
 
-	// 更新模型状态
-	var model models.AI3DModel
-	if err := db.DB.First(&model, modelID).Error; err != nil {
-		return fmt.Errorf("查找模型失败: %v", err)
-	}
-
-	model.Status = "cancelled"
-	if err := db.DB.Save(&model).Error; err != nil {
+	// 通过Service层更新模型状态
+	err := p.ai3dService.UpdateModelStatus(modelID, "cancelled")
+	if err != nil {
 		return fmt.Errorf("更新模型状态失败: %v", err)
 	}
 
@@ -227,4 +209,4 @@ func (p *Processor) CancelModel(modelID uint, userID uint) error {
 	}
 
 	return nil
-} 
+}

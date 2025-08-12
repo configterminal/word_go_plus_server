@@ -208,8 +208,8 @@ function renderTableRow(item) {
             return `<td><input type="checkbox" class="form-check-input row-checkbox" value="${item.ID}" onchange="updateSelectedCount()"></td>`;
         }
         if (header.type === 'avatar') {
-            const avatar = item.Avatar || '/static/demo/avatar.jpg';
-            return `<td><img src="${avatar}" alt="头像" class="rounded-circle" width="32" height="32" onerror="this.src='/static/demo/avatar.jpg'"></td>`;
+            const avatar = item.Avatar || '/static/source/defalt_head_imag/defalt_1.webp';
+            return `<td><img src="${avatar}" alt="头像" class="rounded-circle" width="32" height="32" onerror="this.src='/static/source/defalt_head_imag/defalt_1.webp'"></td>`;
         }
         if (header.type === 'actions') {
             let actionButtons = '';
@@ -920,7 +920,7 @@ function showUserDetailsModal(userData) {
                 <div class="modal-body">
                     <div class="row">
                         <div class="col-md-3 text-center">
-                            <img src="${userData.Avatar || '/static/demo/avatar.jpg'}" alt="头像" class="rounded-circle" width="100" height="100">
+                            <img src="${userData.Avatar || '/static/source/defalt_head_imag/defalt_1.webp'}" alt="头像" class="rounded-circle" width="100" height="100">
                             <h6 class="mt-2">${userData.Nickname || userData.Username}</h6>
                         </div>
                         <div class="col-md-9">

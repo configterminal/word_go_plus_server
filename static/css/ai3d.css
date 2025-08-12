@@ -506,6 +506,112 @@ body {
     color: #FB7299;
 }
 
+/* 搜索栏样式 */
+.search-section {
+    margin-bottom: 25px;
+    padding: 20px;
+    background: #f8f9fa;
+    border-radius: 10px;
+    border: 1px solid #e9ecef;
+}
+
+.search-form {
+    width: 100%;
+}
+
+.search-row {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 15px;
+    flex-wrap: wrap;
+}
+
+.search-field {
+    flex: 1;
+    min-width: 140px;
+}
+
+.search-field label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #495057;
+}
+
+.search-input {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #ced4da;
+    border-radius: 6px;
+    font-size: 13px;
+    transition: all 0.3s ease;
+    background: white;
+}
+
+.search-input:focus {
+    outline: none;
+    border-color: #FB7299;
+    box-shadow: 0 0 0 2px rgba(251, 114, 153, 0.1);
+}
+
+.search-btn {
+    background: #FB7299;
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 38px;
+}
+
+.search-btn:hover {
+    background: #e65a87;
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(251, 114, 153, 0.3);
+}
+
+.search-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+}
+
+.clear-search-btn,
+.refresh-btn {
+    background: #6c757d;
+    color: white;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 5px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.clear-search-btn:hover,
+.refresh-btn:hover {
+    background: #5a6268;
+    transform: translateY(-1px);
+}
+
+.clear-search-btn {
+    background: #dc3545;
+}
+
+.clear-search-btn:hover {
+    background: #c82333;
+}
+
 .category-tabs {
     display: flex;
     gap: 10px;
@@ -1969,4 +2075,117 @@ body {
     background: #f8f9fa;
     border-radius: 8px;
     margin: 20px 0;
+} 
+
+/* 无结果和无模型的提示样式 */
+.no-results,
+.no-models {
+    text-align: center;
+    padding: 60px 20px;
+    color: #666;
+    font-size: 16px;
+    background: #f8f9fa;
+    border-radius: 12px;
+    margin: 20px 0;
+    border: 2px dashed #dee2e6;
+}
+
+.no-results::before,
+.no-models::before {
+    content: '🔍';
+    font-size: 48px;
+    display: block;
+    margin-bottom: 16px;
+    opacity: 0.6;
+}
+
+.no-results {
+    color: #495057;
+    background: #e9ecef;
+}
+
+/* 搜索结果的特殊样式 */
+.search-results-header {
+    background: linear-gradient(135deg, #FB7299, #ff8fab);
+    color: white;
+    padding: 16px 24px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.search-results-count {
+    font-size: 14px;
+    opacity: 0.9;
+}
+
+.clear-search-results {
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.clear-search-results:hover {
+    background: rgba(255, 255, 255, 0.3);
+    transform: translateY(-1px);
+}
+
+/* 加载状态样式 */
+.loading-spinner {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 3px solid #f3f3f3;
+    border-top: 3px solid #FB7299;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-right: 8px;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* 错误状态样式 */
+.error-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: #dc3545;
+    background: rgba(220, 53, 69, 0.1);
+    border-radius: 12px;
+    margin: 20px 0;
+    border: 1px solid rgba(220, 53, 69, 0.2);
+}
+
+.error-state::before {
+    content: '⚠️';
+    font-size: 48px;
+    display: block;
+    margin-bottom: 16px;
+}
+
+/* 成功状态样式 */
+.success-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: #28a745;
+    background: rgba(40, 167, 69, 0.1);
+    border-radius: 12px;
+    margin: 20px 0;
+    border: 1px solid rgba(40, 167, 69, 0.2);
+}
+
+.success-state::before {
+    content: '✅';
+    font-size: 48px;
+    display: block;
+    margin-bottom: 16px;
 } 
