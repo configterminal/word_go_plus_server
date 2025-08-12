@@ -9,6 +9,11 @@ class AI3DPage {
         this.ws = null;
         this.generationCountInfo = null;
         this.currentUser = null; // 当前登录用户信息
+        
+        // 新增：分类相关状态管理
+        this.currentCategory = 'all';
+        this.categoryCache = new Map(); // 缓存不同分类的数据
+        this.isLoading = false; // 防止重复请求
     }
 
     async init() {
@@ -20,6 +25,7 @@ class AI3DPage {
         this.connectWebSocket();
         await this.loadInspirationModels(); // 加载所有模型
         this.setupFileUpload();
+        this.initSearchFeatures(); // 初始化搜索功能
     }
 
     // 加载用户生成次数信息
@@ -177,13 +183,6 @@ class AI3DPage {
             }
         });
         
-        // 返回按钮
-        document.addEventListener('click', (e) => {
-            if (e.target.closest('.back-btn')) {
-                window.location.href = '/profile';
-            }
-        });
-
         // 登录相关事件
         this.bindLoginEvents();
     }
@@ -945,181 +944,182 @@ class AI3DPage {
         modal.classList.remove('active');
     }
     
+    // 优化后的分类标签切换
     async filterModels(category) {
-        // 移除所有分类标签的激活状态
-        document.querySelectorAll('.category-tab').forEach(tab => {
-            tab.classList.remove('active');
-        });
-        
-        // 激活选中的分类标签
-        const activeTab = document.querySelector(`[data-category="${category}"]`);
-        if (activeTab) {
-            activeTab.classList.add('active');
+        // 防止重复请求
+        if (this.isLoading || this.currentCategory === category) {
+            return;
         }
         
+        this.isLoading = true;
+        
         try {
-            let url = '/api/ai3d/models';
-            if (category !== 'all') {
-                url += `?category=${category}`;
+            // 移除所有分类标签的激活状态
+            document.querySelectorAll('.category-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // 激活选中的分类标签
+            const activeTab = document.querySelector(`[data-category="${category}"]`);
+            if (activeTab) {
+                activeTab.classList.add('active');
             }
             
-            console.log('筛选请求URL:', url); // 调试日志
+            // 更新当前分类状态
+            this.currentCategory = category;
+            
+            // 同步URL参数
+            this.updateURLParams();
+            
+            // 显示加载状态
+            this.showLoadingState();
+            
+            // 检查缓存
+            if (this.categoryCache.has(category)) {
+                console.log('使用缓存数据:', category);
+                this.displayModels(this.categoryCache.get(category));
+                this.showCacheIndicator('使用缓存数据', 1500);
+                this.isLoading = false;
+                return;
+            }
+            
+            // 构建API请求URL
+            let url = '/api/ai3d/models';
+            if (category !== 'all') {
+                url += `?category=${encodeURIComponent(category)}`;
+            }
+            
+            console.log('筛选请求URL:', url);
             
             const response = await fetch(url);
             if (!response.ok) {
                 throw new Error(`HTTP error! status: ${response.status}`);
             }
+            
             const models = await response.json();
+            console.log('筛选结果:', models);
             
-            console.log('筛选结果:', models); // 调试日志
+            // 缓存数据
+            this.categoryCache.set(category, models);
             
-            const modelsGrid = document.getElementById('modelsGrid');
-            if (models.length === 0) {
-                modelsGrid.innerHTML = '<div class="no-models">该分类暂无模型数据</div>';
-                return;
-            }
+            // 显示结果
+            this.displayModels(models);
             
-            modelsGrid.innerHTML = models.map(model => `
-                <div class="model-card" data-category="${model.Category}">
-                    <div class="model-card-header">
-                        <img src="${model.ThumbnailURL || '/static/models/models_image/model_1.webp'}" alt="${model.Title}" onerror="this.src='/static/models/models_image/model_1.webp'">
-                        <div class="model-card-overlay">
-                            <div class="model-card-stats">
-                                <span class="stat-item"><i class="fas fa-eye"></i> ${model.ViewCount || 0}</span>
-                                <span class="stat-item"><i class="fas fa-download"></i> ${model.DownloadCount || 0}</span>
-                                <span class="stat-item"><i class="fas fa-heart"></i> ${model.LikeCount || 0}</span>
-                                <span class="stat-item"><i class="fas fa-bookmark"></i> ${model.CollectCount || 0}</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="model-card-content">
-                        <div class="model-card-title">${model.Title}</div>
-                        <div class="model-card-description">${model.Description ? (model.Description.length > 120 ? model.Description.substring(0, 120) + '...' : model.Description) : '暂无描述'}</div>
-                        <div class="model-card-meta">
-                            <div class="model-card-author">
-                                <img src="${model.User?.Avatar || '/static/source/defalt_head_imag/defalt_1.webp'}" alt="${model.User?.Nickname || '未知用户'}" class="author-avatar" onerror="this.src='/static/source/defalt_head_imag/defalt_1.webp'">
-                                <span class="author-name">${model.User?.Nickname || model.User?.Username || '未知用户'}</span>
-                            </div>
-                            <div class="model-card-category">${this.getCategoryName(model.Category)}</div>
-                        </div>
-                        <div class="model-card-tags">
-                            ${model.Tags ? model.Tags.split(',').map(tag => `<span class="tag">${tag.trim()}</span>`).join('') : ''}
-                        </div>
-                        <div class="model-card-status">${this.getStatusText(model.Status)}</div>
-                    </div>
-                    <div class="model-card-actions">
-                        ${model.Status === 'completed' ? 
-                            `<div class="action-buttons">
-                                <button class="action-btn view-btn" onclick="ai3dPage.openModelViewer('${model.Title}', '${model.OutputURL}')" title="查看模型">
-                                    <i class="fas fa-eye"></i>
-                                </button>
-                                <button class="action-btn download-btn" onclick="ai3dPage.downloadModel('${model.OutputURL}', '${model.Title}')" title="下载模型">
-                                    <i class="fas fa-download"></i>
-                                </button>
-                                <button class="action-btn like-btn" onclick="ai3dPage.likeModel(${model.ID})" title="点赞">
-                                    <i class="fas fa-heart"></i>
-                                </button>
-                                <button class="action-btn collect-btn" onclick="ai3dPage.collectModel(${model.ID})" title="收藏">
-                                    <i class="fas fa-bookmark"></i>
-                                </button>
-                            </div>` : 
-                            `<button class="view-model-btn disabled" disabled>
-                                <i class="fas fa-clock"></i>
-                                ${this.getStatusText(model.Status)}
-                            </button>`
-                        }
-                    </div>
-                </div>
-            `).join('');
+            // 更新缓存状态显示
+            this.updateCacheStatus();
+            
         } catch (error) {
             console.error('筛选模型数据失败:', error);
-            const modelsGrid = document.getElementById('modelsGrid');
-            modelsGrid.innerHTML = '<div class="no-models">筛选模型数据失败</div>';
+            this.showErrorState('筛选模型数据失败，请稍后重试');
+        } finally {
+            this.isLoading = false;
         }
     }
     
+    // 显示加载状态
+    showLoadingState() {
+        const modelsGrid = document.getElementById('modelsGrid');
+        if (modelsGrid) {
+            modelsGrid.innerHTML = `
+                <div class="loading-state">
+                    <div class="loading-spinner"></div>
+                    <p>正在加载模型数据...</p>
+                </div>
+            `;
+        }
+    }
+    
+    // 显示错误状态
+    showErrorState(message) {
+        const modelsGrid = document.getElementById('modelsGrid');
+        if (modelsGrid) {
+            modelsGrid.innerHTML = `
+                <div class="error-state">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <p>${message}</p>
+                    <button class="retry-btn" onclick="ai3dPage.retryLoad()">
+                        <i class="fas fa-redo"></i>
+                        重试
+                    </button>
+                </div>
+            `;
+        }
+    }
+    
+    // 重试加载
+    async retryLoad() {
+        await this.filterModels(this.currentCategory);
+    }
+    
+    // 显示模型数据
+    displayModels(models) {
+        const modelsGrid = document.getElementById('modelsGrid');
+        if (!modelsGrid) return;
+
+        if (!models || models.length === 0) {
+            const categoryName = this.getCategoryName(this.currentCategory);
+            modelsGrid.innerHTML = `
+                <div class="no-models">
+                    <i class="fas fa-search"></i>
+                    <p>该分类暂无模型数据</p>
+                    <small>分类：${categoryName}</small>
+                </div>
+            `;
+            return;
+        }
+
+        // 使用DocumentFragment优化渲染性能
+        const fragment = document.createDocumentFragment();
+        
+        models.forEach(model => {
+            const modelCard = this.createModelCard(model);
+            fragment.appendChild(modelCard);
+        });
+        
+        modelsGrid.innerHTML = '';
+        modelsGrid.appendChild(fragment);
+        
+        // 显示成功通知
+        this.showNotification(`已加载 ${models.length} 个模型`, 'success');
+    }
+    
+    // 更新URL参数
+    updateURLParams() {
+        const url = new URL(window.location);
+        if (this.currentCategory === 'all') {
+            url.searchParams.delete('category');
+        } else {
+            url.searchParams.set('category', this.currentCategory);
+        }
+        
+        // 使用history API更新URL，不刷新页面
+        window.history.replaceState({}, '', url);
+    }
+    
+    // 从URL恢复分类状态
+    restoreCategoryFromURL() {
+        const url = new URL(window.location);
+        const category = url.searchParams.get('category') || 'all';
+        
+        if (category !== this.currentCategory) {
+            this.filterModels(category);
+        }
+    }
+    
+    // 优化后的加载灵感模型函数
     async loadInspirationModels() {
         try {
-            const response = await fetch('/api/ai3d/models');
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
-            const models = await response.json();
+            // 检查是否有URL参数需要恢复
+            this.restoreCategoryFromURL();
             
-            // 调试信息
-            console.log('API返回的模型数据:', models);
-            if (models.length > 0) {
-                console.log('第一个模型的字段:', Object.keys(models[0]));
-                console.log('第一个模型的数据:', models[0]);
-                console.log('第一个模型的Title:', models[0].Title);
-                console.log('第一个模型的Category:', models[0].Category);
-                console.log('第一个模型的Status:', models[0].Status);
-                console.log('第一个模型的ThumbnailURL:', models[0].ThumbnailURL);
-                console.log('第一个模型的OutputURL:', models[0].OutputURL);
+            // 如果没有URL参数，加载默认分类
+            if (this.currentCategory === 'all') {
+                await this.filterModels('all');
             }
             
-            const modelsGrid = document.getElementById('modelsGrid');
-            if (models.length === 0) {
-                modelsGrid.innerHTML = '<div class="no-models">暂无模型数据</div>';
-                return;
-            }
-            
-            modelsGrid.innerHTML = models.map(model => `
-                <div class="model-card" data-category="${model.Category}">
-                    <div class="model-card-header">
-                        <img src="${model.ThumbnailURL || '/static/models/models_image/model_1.webp'}" alt="${model.Title}" onerror="this.src='/static/models/models_image/model_1.webp'">
-                        <div class="model-card-overlay">
-                            <div class="model-card-stats">
-                                <span class="stat-item"><i class="fas fa-eye"></i> ${model.ViewCount || 0}</span>
-                                <span class="stat-item"><i class="fas fa-download"></i> ${model.DownloadCount || 0}</span>
-                                <span class="stat-item"><i class="fas fa-heart"></i> ${model.LikeCount || 0}</span>
-                                <span class="stat-item"><i class="fas fa-bookmark"></i> ${model.CollectCount || 0}</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="model-card-content">
-                        <div class="model-card-title">${model.Title}</div>
-                        <div class="model-card-description">${model.Description ? (model.Description.length > 120 ? model.Description.substring(0, 120) + '...' : model.Description) : '暂无描述'}</div>
-                        <div class="model-card-meta">
-                            <div class="model-card-author">
-                                <img src="${model.User?.Avatar || '/static/source/defalt_head_imag/defalt_1.webp'}" alt="${model.User?.Nickname || '未知用户'}" class="author-avatar" onerror="this.src='/static/source/defalt_head_imag/defalt_1.webp'">
-                                <span class="author-name">${model.User?.Nickname || model.User?.Username || '未知用户'}</span>
-                            </div>
-                            <div class="model-card-category">${this.getCategoryName(model.Category)}</div>
-                        </div>
-                        <div class="model-card-tags">
-                            ${model.Tags ? model.Tags.split(',').map(tag => `<span class="tag">${tag.trim()}</span>`).join('') : ''}
-                        </div>
-                        <div class="model-card-status">${this.getStatusText(model.Status)}</div>
-                    </div>
-                    <div class="model-card-actions">
-                        ${model.Status === 'completed' ? 
-                            `<div class="action-buttons">
-                                <button class="action-btn view-btn" onclick="ai3dPage.openModelViewer('${model.Title}', '${model.OutputURL}')" title="查看模型">
-                                    <i class="fas fa-eye"></i>
-                                </button>
-                                <button class="action-btn download-btn" onclick="ai3dPage.downloadModel('${model.OutputURL}', '${model.Title}')" title="下载模型">
-                                    <i class="fas fa-download"></i>
-                                </button>
-                                <button class="action-btn like-btn" onclick="ai3dPage.likeModel(${model.ID})" title="点赞">
-                                    <i class="fas fa-heart"></i>
-                                </button>
-                                <button class="action-btn collect-btn" onclick="ai3dPage.collectModel(${model.ID})" title="收藏">
-                                    <i class="fas fa-bookmark"></i>
-                                </button>
-                            </div>` : 
-                            `<button class="view-model-btn disabled" disabled>
-                                <i class="fas fa-clock"></i>
-                                ${this.getStatusText(model.Status)}
-                            </button>`
-                        }
-                    </div>
-                </div>
-            `).join('');
         } catch (error) {
             console.error('加载模型数据失败:', error);
-            const modelsGrid = document.getElementById('modelsGrid');
-            modelsGrid.innerHTML = '<div class="no-models">加载模型数据失败</div>';
+            this.showErrorState('加载模型数据失败，请刷新页面重试');
         }
     }
     
@@ -1223,7 +1223,7 @@ class AI3DPage {
     }
 
     // 执行搜索
-    performSearch() {
+    async performSearch() {
         const searchTheme = document.getElementById('searchTheme').value.trim();
         const searchUsername = document.getElementById('searchUsername').value.trim();
         const searchUserId = document.getElementById('searchUserId').value.trim();
@@ -1238,8 +1238,22 @@ class AI3DPage {
 
         console.log('执行搜索，参数:', searchParams);
         
+        // 添加搜索历史
+        if (searchTheme) {
+            this.addSearchHistory(searchTheme);
+        }
+        
+        // 更新搜索统计
+        this.updateSearchStats(searchParams);
+        
+        // 显示搜索状态
+        this.showSearchingState();
+        
         // 调用搜索API
-        this.searchModels(searchParams);
+        await this.searchModels(searchParams);
+        
+        // 隐藏搜索状态
+        this.hideSearchingState();
     }
 
     // 搜索模型
@@ -1291,21 +1305,23 @@ class AI3DPage {
         this.showNotification(`找到 ${searchResults.length} 个匹配的模型`, 'success');
     }
 
-    // 清空搜索
+    // 清空搜索时保持当前分类
     clearSearch() {
         document.getElementById('searchTheme').value = '';
         document.getElementById('searchUsername').value = '';
         document.getElementById('searchUserId').value = '';
         document.getElementById('searchDate').value = '';
         
-        // 重新加载所有模型
-        this.loadInspirationModels();
+        // 重新加载当前分类的模型，而不是重置为全部
+        this.filterModels(this.currentCategory);
         this.showNotification('搜索条件已清空', 'info');
     }
 
-    // 刷新模型
+    // 刷新模型时保持当前分类
     refreshModels() {
-        this.loadInspirationModels();
+        // 清除当前分类的缓存，强制重新加载
+        this.categoryCache.delete(this.currentCategory);
+        this.filterModels(this.currentCategory);
         this.showNotification('模型列表已刷新', 'success');
     }
 
@@ -1367,6 +1383,314 @@ class AI3DPage {
         `;
         
         return modelCard;
+    }
+
+    // 清除所有缓存
+    clearCache() {
+        this.categoryCache.clear();
+        console.log('已清除所有分类缓存');
+        this.showCacheIndicator('已清除所有缓存', 2000);
+    }
+    
+    // 获取缓存状态信息
+    getCacheInfo() {
+        const cacheInfo = {
+            totalCategories: this.categoryCache.size,
+            currentCategory: this.currentCategory,
+            cachedCategories: Array.from(this.categoryCache.keys())
+        };
+        console.log('缓存状态:', cacheInfo);
+        return cacheInfo;
+    }
+    
+    // 显示缓存状态指示器
+    showCacheIndicator(message, duration = 3000) {
+        const indicator = document.getElementById('cacheIndicator');
+        const status = document.getElementById('cacheStatus');
+        
+        if (indicator && status) {
+            status.textContent = message;
+            indicator.classList.add('show');
+            
+            setTimeout(() => {
+                indicator.classList.remove('show');
+            }, duration);
+        }
+    }
+    
+    // 更新缓存状态显示
+    updateCacheStatus() {
+        const cacheCount = this.categoryCache.size;
+        if (cacheCount > 0) {
+            this.showCacheIndicator(`已缓存 ${cacheCount} 个分类`, 2000);
+        }
+    }
+    
+    // 搜索建议功能
+    showSearchSuggestions() {
+        const suggestions = [
+            '人物角色', '动物', '建筑', '植物', '场景', '商品', '游戏道具', '交通工具',
+            '可爱', '科幻', '写实', '卡通', '古风', '现代', '未来', '奇幻'
+        ];
+        
+        let suggestionsHTML = `
+            <div class="search-suggestions show">
+                <h4><i class="fas fa-lightbulb"></i> 搜索建议</h4>
+                <div class="suggestion-tags">
+        `;
+        
+        suggestions.forEach(suggestion => {
+            suggestionsHTML += `<span class="suggestion-tag" onclick="ai3dPage.setSearchSuggestion('${suggestion}')">${suggestion}</span>`;
+        });
+        
+        suggestionsHTML += '</div></div>';
+        
+        // 在搜索栏下方插入建议
+        const searchSection = document.querySelector('.search-section');
+        const existingSuggestions = document.querySelector('.search-suggestions');
+        
+        if (existingSuggestions) {
+            existingSuggestions.remove();
+        }
+        
+        searchSection.insertAdjacentHTML('afterend', suggestionsHTML);
+    }
+    
+    // 设置搜索建议
+    setSearchSuggestion(suggestion) {
+        const searchTheme = document.getElementById('searchTheme');
+        if (searchTheme) {
+            searchTheme.value = suggestion;
+            searchTheme.focus();
+        }
+    }
+    
+    // 搜索历史功能
+    addSearchHistory(searchTerm) {
+        if (!searchTerm || searchTerm.trim() === '') return;
+        
+        let history = JSON.parse(localStorage.getItem('ai3d_search_history') || '[]');
+        
+        // 移除重复项
+        history = history.filter(item => item !== searchTerm);
+        
+        // 添加到开头
+        history.unshift(searchTerm);
+        
+        // 限制历史记录数量
+        if (history.length > 10) {
+            history = history.slice(0, 10);
+        }
+        
+        localStorage.setItem('ai3d_search_history', JSON.stringify(history));
+        this.showSearchHistory();
+    }
+    
+    // 显示搜索历史
+    showSearchHistory() {
+        const history = JSON.parse(localStorage.getItem('ai3d_search_history') || '[]');
+        
+        if (history.length === 0) return;
+        
+        let historyHTML = `
+            <div class="search-history show">
+                <h4><i class="fas fa-history"></i> 搜索历史</h4>
+                <div class="history-items">
+        `;
+        
+        history.forEach(item => {
+            historyHTML += `
+                <span class="history-item" onclick="ai3dPage.setSearchSuggestion('${item}')">
+                    ${item}
+                    <i class="fas fa-times remove" onclick="ai3dPage.removeSearchHistory('${item}', event)"></i>
+                </span>
+            `;
+        });
+        
+        historyHTML += '</div></div>';
+        
+        // 在搜索建议下方插入历史
+        const existingHistory = document.querySelector('.search-history');
+        if (existingHistory) {
+            existingHistory.remove();
+        }
+        
+        const suggestions = document.querySelector('.search-suggestions');
+        if (suggestions) {
+            suggestions.insertAdjacentHTML('afterend', historyHTML);
+        } else {
+            const searchSection = document.querySelector('.search-section');
+            searchSection.insertAdjacentHTML('afterend', historyHTML);
+        }
+    }
+    
+    // 移除搜索历史
+    removeSearchHistory(item, event) {
+        event.stopPropagation();
+        
+        let history = JSON.parse(localStorage.getItem('ai3d_search_history') || '[]');
+        history = history.filter(h => h !== item);
+        localStorage.setItem('ai3d_search_history', JSON.stringify(history));
+        
+        this.showSearchHistory();
+    }
+    
+    // 搜索统计功能
+    updateSearchStats(searchParams) {
+        const stats = {
+            totalSearches: parseInt(localStorage.getItem('ai3d_total_searches') || '0'),
+            todaySearches: parseInt(localStorage.getItem('ai3d_today_searches') || '0'),
+            lastSearch: localStorage.getItem('ai3d_last_search') || '从未搜索'
+        };
+        
+        // 更新统计数据
+        stats.totalSearches++;
+        stats.todaySearches++;
+        
+        const today = new Date().toDateString();
+        const lastSearchDate = localStorage.getItem('ai3d_last_search_date');
+        
+        if (lastSearchDate !== today) {
+            stats.todaySearches = 1;
+            localStorage.setItem('ai3d_last_search_date', today);
+        }
+        
+        localStorage.setItem('ai3d_total_searches', stats.totalSearches.toString());
+        localStorage.setItem('ai3d_today_searches', stats.todaySearches.toString());
+        localStorage.setItem('ai3d_last_search', new Date().toLocaleString());
+        
+        this.showSearchStats(stats);
+    }
+    
+    // 显示搜索统计
+    showSearchStats(stats) {
+        const statsHTML = `
+            <div class="search-stats">
+                <div class="stat-item">
+                    <i class="fas fa-search"></i>
+                    总搜索次数: <span class="stat-value">${stats.totalSearches}</span>
+                </div>
+                <div class="stat-item">
+                    <i class="fas fa-calendar-day"></i>
+                    今日搜索: <span class="stat-value">${stats.todaySearches}</span>
+                </div>
+                <div class="stat-item">
+                    <i class="fas fa-clock"></i>
+                    上次搜索: <span class="stat-value">${stats.lastSearch}</span>
+                </div>
+            </div>
+        `;
+        
+        // 在搜索历史下方插入统计
+        const existingStats = document.querySelector('.search-stats');
+        if (existingStats) {
+            existingStats.remove();
+        }
+        
+        const history = document.querySelector('.search-history');
+        if (history) {
+            history.insertAdjacentHTML('afterend', statsHTML);
+        } else {
+            const suggestions = document.querySelector('.search-suggestions');
+            if (suggestions) {
+                suggestions.insertAdjacentHTML('afterend', statsHTML);
+            } else {
+                const searchSection = document.querySelector('.search-section');
+                searchSection.insertAdjacentHTML('afterend', statsHTML);
+            }
+        }
+    }
+    
+    // 增强的搜索功能
+    async performSearch() {
+        const searchTheme = document.getElementById('searchTheme').value.trim();
+        const searchUsername = document.getElementById('searchUsername').value.trim();
+        const searchUserId = document.getElementById('searchUserId').value.trim();
+        const searchDate = document.getElementById('searchDate').value;
+
+        // 构建搜索参数
+        const searchParams = {};
+        if (searchTheme) searchParams.theme = searchTheme;
+        if (searchUsername) searchParams.username = searchUsername;
+        if (searchUserId) searchParams.user_id = searchUserId;
+        if (searchDate) searchParams.date = searchDate;
+
+        console.log('执行搜索，参数:', searchParams);
+        
+        // 添加搜索历史
+        if (searchTheme) {
+            this.addSearchHistory(searchTheme);
+        }
+        
+        // 更新搜索统计
+        this.updateSearchStats(searchParams);
+        
+        // 显示搜索状态
+        this.showSearchingState();
+        
+        // 调用搜索API
+        await this.searchModels(searchParams);
+        
+        // 隐藏搜索状态
+        this.hideSearchingState();
+    }
+    
+    // 显示搜索中状态
+    showSearchingState() {
+        const searchSection = document.querySelector('.search-section');
+        const searchBtn = document.querySelector('.search-btn');
+        
+        if (searchSection) {
+            searchSection.classList.add('searching');
+        }
+        
+        if (searchBtn) {
+            searchBtn.classList.add('searching');
+            searchBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 搜索中...';
+            searchBtn.disabled = true;
+        }
+    }
+    
+    // 隐藏搜索中状态
+    hideSearchingState() {
+        const searchSection = document.querySelector('.search-section');
+        const searchBtn = document.querySelector('.search-btn');
+        
+        if (searchSection) {
+            searchSection.classList.remove('searching');
+        }
+        
+        if (searchBtn) {
+            searchBtn.classList.remove('searching');
+            searchBtn.innerHTML = '<i class="fas fa-search"></i> 搜索';
+            searchBtn.disabled = false;
+        }
+    }
+    
+    // 初始化搜索功能
+    initSearchFeatures() {
+        // 显示搜索建议
+        this.showSearchSuggestions();
+        
+        // 显示搜索历史
+        this.showSearchHistory();
+        
+        // 显示搜索统计
+        const stats = {
+            totalSearches: parseInt(localStorage.getItem('ai3d_total_searches') || '0'),
+            todaySearches: parseInt(localStorage.getItem('ai3d_today_searches') || '0'),
+            lastSearch: localStorage.getItem('ai3d_last_search') || '从未搜索'
+        };
+        this.showSearchStats(stats);
+        
+        // 为搜索输入框添加焦点事件
+        const searchInputs = document.querySelectorAll('.search-input');
+        searchInputs.forEach(input => {
+            input.addEventListener('focus', () => {
+                this.showSearchSuggestions();
+                this.showSearchHistory();
+            });
+        });
     }
 }
 
