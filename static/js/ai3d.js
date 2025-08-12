@@ -14,8 +14,13 @@ class AI3DPage {
         this.currentCategory = 'all';
         this.categoryCache = new Map(); // 缓存不同分类的数据
         this.isLoading = false; // 防止重复请求
+        
+        // 3D查看器相关
+        this.modelViewer = null;
+        this.currentViewingModel = null;
     }
 
+    // 初始化方法
     async init() {
         console.log('=== AI3D页面 - init函数被调用 ==='); // 调试信息
         this.bindEvents();
@@ -26,6 +31,7 @@ class AI3DPage {
         await this.loadInspirationModels(); // 加载所有模型
         this.setupFileUpload();
         this.initSearchFeatures(); // 初始化搜索功能
+        this.initModelViewer(); // 初始化3D查看器
     }
 
     // 加载用户生成次数信息
@@ -1149,7 +1155,7 @@ class AI3DPage {
     
     openModelViewer(modelTitle, modelUrl) {
         // 打开模型查看器页面
-        const viewerUrl = `/viewer?title=${encodeURIComponent(modelTitle)}&model=${encodeURIComponent(modelUrl)}`;
+        const viewerUrl = `/viewer?title=模型预览`;
         window.open(viewerUrl, '_blank');
     }
     
@@ -1691,6 +1697,267 @@ class AI3DPage {
                 this.showSearchHistory();
             });
         });
+    }
+    
+    // 3D查看器相关功能
+    initModelViewer() {
+        // 绑定3D查看器事件
+        this.bindModelViewerEvents();
+    }
+    
+    // 绑定3D查看器事件
+    bindModelViewerEvents() {
+        // 关闭3D查看器模态框
+        const closeBtn = document.getElementById('closeModelViewerModal');
+        if (closeBtn) {
+            closeBtn.addEventListener('click', () => {
+                this.closeModelViewer();
+            });
+        }
+        
+        // 点击模态框外部关闭
+        const modal = document.getElementById('modelViewerModal');
+        if (modal) {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    this.closeModelViewer();
+                }
+            });
+        }
+        
+        // 控制按钮事件
+        this.bindControlButtons();
+        
+        // 操作按钮事件
+        this.bindActionButtons();
+    }
+    
+    // 绑定控制按钮事件
+    bindControlButtons() {
+        // 重置相机
+        const resetCameraBtn = document.getElementById('resetCamera');
+        if (resetCameraBtn) {
+            resetCameraBtn.addEventListener('click', () => {
+                if (this.modelViewer) {
+                    this.modelViewer.resetCamera();
+                }
+            });
+        }
+        
+        // 切换线框模式
+        const toggleWireframeBtn = document.getElementById('toggleWireframe');
+        if (toggleWireframeBtn) {
+            toggleWireframeBtn.addEventListener('click', () => {
+                if (this.modelViewer) {
+                    this.modelViewer.toggleWireframe();
+                    toggleWireframeBtn.classList.toggle('active');
+                }
+            });
+        }
+        
+        // 切换法线显示
+        const toggleNormalsBtn = document.getElementById('toggleNormals');
+        if (toggleNormalsBtn) {
+            toggleNormalsBtn.addEventListener('click', () => {
+                if (this.modelViewer) {
+                    this.modelViewer.toggleNormals();
+                    toggleNormalsBtn.classList.toggle('active');
+                }
+            });
+        }
+        
+        // 调整光照
+        const adjustBrightnessBtn = document.getElementById('adjustBrightness');
+        if (adjustBrightnessBtn) {
+            adjustBrightnessBtn.addEventListener('click', () => {
+                if (this.modelViewer) {
+                    // 循环调整光照强度
+                    const currentIntensity = this.modelViewer.light.intensity;
+                    const newIntensity = currentIntensity >= 1.5 ? 0.5 : currentIntensity + 0.3;
+                    this.modelViewer.adjustLighting(newIntensity);
+                }
+            });
+        }
+    }
+    
+    // 绑定操作按钮事件
+    bindActionButtons() {
+        // 下载模型
+        const downloadBtn = document.getElementById('downloadModelBtn');
+        if (downloadBtn) {
+            downloadBtn.addEventListener('click', () => {
+                if (this.currentViewingModel) {
+                    this.downloadModel(this.currentViewingModel.OutputURL, this.currentViewingModel.Title);
+                }
+            });
+        }
+        
+        // 分享模型
+        const shareBtn = document.getElementById('shareModelBtn');
+        if (shareBtn) {
+            shareBtn.addEventListener('click', () => {
+                if (this.currentViewingModel) {
+                    this.shareModel(this.currentViewingModel);
+                }
+            });
+        }
+    }
+    
+    // 打开3D模型查看器
+    async openModelViewer(modelTitle, modelUrl, modelInfo = {}) {
+        try {
+            // 显示模态框
+            const modal = document.getElementById('modelViewerModal');
+            if (modal) {
+                modal.classList.add('active');
+            }
+            
+            // 更新标题
+            const titleElement = document.getElementById('modelViewerTitle');
+            if (titleElement) {
+                titleElement.textContent = `3D模型查看器 - ${modelTitle}`;
+            }
+            
+            // 更新模型信息
+            this.updateModelInfo(modelInfo);
+            
+            // 尝试初始化高级3D查看器（Babylon.js）
+            if (!this.modelViewer) {
+                try {
+                    if (typeof ModelViewer !== 'undefined') {
+                        this.modelViewer = new ModelViewer('modelViewerCanvas');
+                        console.log('使用高级3D查看器（Babylon.js）');
+                    } else {
+                        throw new Error('ModelViewer类未定义');
+                    }
+                } catch (error) {
+                    console.warn('高级3D查看器初始化失败，降级到简化版:', error);
+                    // 降级到简化版查看器
+                    if (typeof SimpleModelViewer !== 'undefined') {
+                        this.modelViewer = new SimpleModelViewer('modelViewerCanvas');
+                        console.log('使用简化版3D查看器');
+                    } else {
+                        throw new Error('所有3D查看器都不可用');
+                    }
+                }
+            }
+            
+            // 等待初始化完成
+            let attempts = 0;
+            while (!this.modelViewer.isInitialized && attempts < 50) {
+                await new Promise(resolve => setTimeout(resolve, 100));
+                attempts++;
+            }
+            
+            if (!this.modelViewer.isInitialized) {
+                throw new Error('3D查看器初始化超时');
+            }
+            
+            // 加载模型
+            const success = await this.modelViewer.loadModel(modelUrl, modelInfo);
+            
+            if (success) {
+                // 保存当前查看的模型信息
+                this.currentViewingModel = {
+                    Title: modelTitle,
+                    OutputURL: modelUrl,
+                    ...modelInfo
+                };
+                
+                // 获取模型统计信息（仅高级查看器支持）
+                if (this.modelViewer.getModelStats) {
+                    const stats = this.modelViewer.getModelStats();
+                    if (stats) {
+                        this.updateModelStats(stats);
+                    }
+                }
+                
+                console.log('3D模型加载成功:', modelTitle);
+            } else {
+                throw new Error('模型加载失败');
+            }
+            
+        } catch (error) {
+            console.error('打开3D查看器失败:', error);
+            this.showNotification('打开3D查看器失败: ' + error.message, 'error');
+            this.closeModelViewer();
+        }
+    }
+    
+    // 关闭3D模型查看器
+    closeModelViewer() {
+        const modal = document.getElementById('modelViewerModal');
+        if (modal) {
+            modal.classList.remove('active');
+        }
+        
+        // 清理当前模型
+        this.currentViewingModel = null;
+        
+        // 重置控制按钮状态
+        this.resetControlButtons();
+        
+        console.log('3D查看器已关闭');
+    }
+    
+    // 重置控制按钮状态
+    resetControlButtons() {
+        const buttons = document.querySelectorAll('.control-btn');
+        buttons.forEach(btn => {
+            btn.classList.remove('active');
+        });
+    }
+    
+    // 更新模型信息
+    updateModelInfo(modelInfo) {
+        const nameElement = document.getElementById('modelName');
+        const categoryElement = document.getElementById('modelCategory');
+        
+        if (nameElement) {
+            nameElement.textContent = modelInfo.Title || '-';
+        }
+        
+        if (categoryElement) {
+            categoryElement.textContent = this.getCategoryName(modelInfo.Category) || '-';
+        }
+    }
+    
+    // 更新模型统计信息
+    updateModelStats(stats) {
+        const polygonsElement = document.getElementById('modelPolygons');
+        const materialsElement = document.getElementById('modelMaterials');
+        
+        if (polygonsElement) {
+            polygonsElement.textContent = stats.faces.toLocaleString() || '-';
+        }
+        
+        if (materialsElement) {
+            materialsElement.textContent = stats.materials || '-';
+        }
+    }
+    
+    // 分享模型
+    shareModel(model) {
+        try {
+            if (navigator.share) {
+                navigator.share({
+                    title: model.Title,
+                    text: `查看这个3D模型: ${model.Title}`,
+                    url: window.location.href
+                });
+            } else {
+                // 复制链接到剪贴板
+                const url = window.location.href;
+                navigator.clipboard.writeText(url).then(() => {
+                    this.showNotification('模型链接已复制到剪贴板', 'success');
+                }).catch(() => {
+                    this.showNotification('无法复制链接', 'error');
+                });
+            }
+        } catch (error) {
+            console.error('分享模型失败:', error);
+            this.showNotification('分享失败', 'error');
+        }
     }
 }
 

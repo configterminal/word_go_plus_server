@@ -5,7 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NaNa AI 3D - 智能3D模型生成</title>
     <link rel="stylesheet" href="/static/css/ai3d.css">
+    <link rel="stylesheet" href="/static/css/model-viewer.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- Babylon.js 3D引擎 - 使用更可靠的CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@babylonjs/core@6.0.0/babylon.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@babylonjs/loaders@6.0.0/babylonjs.loaders.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@babylonjs/materials@6.0.0/babylonjs.materials.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@babylonjs/procedural-textures@6.0.0/babylonjs.proceduralTextures.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@babylonjs/gui@6.0.0/babylonjs.gui.min.js"></script>
 </head>
 <body>
     <!-- 顶部导航栏 -->
@@ -326,6 +333,92 @@
         </div>
     </div>
 
+    <!-- 3D查看器模态框 -->
+    <div class="modal" id="modelViewerModal">
+        <div class="modal-content model-viewer-modal">
+            <div class="modal-header">
+                <h3 id="modelViewerTitle">3D模型查看器</h3>
+                <button class="close-btn" id="closeModelViewerModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="model-viewer-container">
+                    <canvas id="modelViewerCanvas" width="800" height="600"></canvas>
+                    <div class="model-viewer-controls">
+                        <div class="control-group">
+                            <label>相机控制</label>
+                            <div class="control-buttons">
+                                <button class="control-btn" id="resetCamera" title="重置视角">
+                                    <i class="fas fa-home"></i>
+                                </button>
+                                <button class="control-btn" id="orbitCamera" title="轨道相机">
+                                    <i class="fas fa-satellite"></i>
+                                </button>
+                                <button class="control-btn" id="freeCamera" title="自由相机">
+                                    <i class="fas fa-camera"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="control-group">
+                            <label>光照设置</label>
+                            <div class="control-buttons">
+                                <button class="control-btn" id="toggleLight" title="切换光照">
+                                    <i class="fas fa-lightbulb"></i>
+                                </button>
+                                <button class="control-btn" id="adjustBrightness" title="调整亮度">
+                                    <i class="fas fa-adjust"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="control-group">
+                            <label>渲染设置</label>
+                            <div class="control-buttons">
+                                <button class="control-btn" id="toggleWireframe" title="线框模式">
+                                    <i class="fas fa-border-style"></i>
+                                </button>
+                                <button class="control-btn" id="toggleNormals" title="法线显示">
+                                    <i class="fas fa-vector-square"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="model-info-panel">
+                    <div class="info-section">
+                        <h4><i class="fas fa-info-circle"></i> 模型信息</h4>
+                        <div class="info-item">
+                            <span class="label">名称:</span>
+                            <span class="value" id="modelName">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="label">分类:</span>
+                            <span class="value" id="modelCategory">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="label">面数:</span>
+                            <span class="value" id="modelPolygons">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="label">材质:</span>
+                            <span class="value" id="modelMaterials">-</span>
+                        </div>
+                    </div>
+                    <div class="action-section">
+                        <button class="action-btn primary" id="downloadModelBtn">
+                            <i class="fas fa-download"></i>
+                            下载模型
+                        </button>
+                        <button class="action-btn secondary" id="shareModelBtn">
+                            <i class="fas fa-share"></i>
+                            分享模型
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- 底部声明 -->
     <footer class="footer">
         <p>所有内容均由AI生成仅供参考，请阅读并知悉《NaNa AI 3D服务协议》《NaNa AI 3D隐私协议》</p>
@@ -349,6 +442,9 @@
     </div>
 
     <script src="/static/js/utils.js"></script>
+    <script src="/static/js/babylon-fallback.js"></script>
+    <script src="/static/js/simple-viewer.js"></script>
+    <script src="/static/js/model-viewer.js"></script>
     <script src="/static/js/ai3d.js"></script>
     
     <!-- 新增：调试工具快捷键 -->
