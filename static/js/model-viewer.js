@@ -311,37 +311,66 @@ class ModelViewer {
     setupModel() {
         if (!this.model) return;
         
-        // 计算模型边界框
-        const boundingBox = this.model.getHierarchyBoundingBoxes();
-        const min = boundingBox.min;
-        const max = boundingBox.max;
-        
-        // 计算模型中心点
-        const center = new BABYLON.Vector3(
-            (min.x + max.x) / 2,
-            (min.y + max.y) / 2,
-            (min.z + max.z) / 2
-        );
-        
-        // 计算模型大小
-        const size = new BABYLON.Vector3(
-            max.x - min.x,
-            max.y - min.y,
-            max.z - min.z
-        );
-        
-        // 调整相机位置
-        const maxDimension = Math.max(size.x, size.y, size.z);
-        this.camera.radius = maxDimension * 2;
-        this.camera.target = center;
-        
-        // 应用阴影
-        if (this.shadowGenerator && this.model) {
-            this.shadowGenerator.addShadowCaster(this.model, true);
+        try {
+            // 计算模型边界框 - 兼容不同版本的Babylon.js
+            let boundingBox;
+            if (this.model.getHierarchyBoundingBoxes) {
+                boundingBox = this.model.getHierarchyBoundingBoxes();
+            } else if (this.model.getBoundingInfo) {
+                boundingBox = this.model.getBoundingInfo();
+            } else {
+                // 如果都没有，使用默认值
+                console.warn('无法获取模型边界框，使用默认相机设置');
+                this.camera.radius = 10;
+                this.camera.target = BABYLON.Vector3.Zero();
+                this.setupModelMaterials();
+                return;
+            }
+            
+            const min = boundingBox.min || boundingBox.boundingBox.min;
+            const max = boundingBox.max || boundingBox.boundingBox.max;
+            
+            if (!min || !max) {
+                console.warn('边界框数据无效，使用默认相机设置');
+                this.camera.radius = 10;
+                this.camera.target = BABYLON.Vector3.Zero();
+                this.setupModelMaterials();
+                return;
+            }
+            
+            // 计算模型中心点
+            const center = new BABYLON.Vector3(
+                (min.x + max.x) / 2,
+                (min.y + max.y) / 2,
+                (min.z + max.z) / 2
+            );
+            
+            // 计算模型大小
+            const size = new BABYLON.Vector3(
+                max.x - min.x,
+                max.y - min.y,
+                max.z - min.z
+            );
+            
+            // 调整相机位置
+            const maxDimension = Math.max(size.x, size.y, size.z);
+            this.camera.radius = maxDimension * 2;
+            this.camera.target = center;
+            
+            // 应用阴影
+            if (this.shadowGenerator && this.model) {
+                this.shadowGenerator.addShadowCaster(this.model, true);
+            }
+            
+            // 设置模型材质
+            this.setupModelMaterials();
+            
+        } catch (error) {
+            console.warn('设置模型时出错，使用默认设置:', error);
+            this.camera.radius = 10;
+            this.camera.target = BABYLON.Vector3.Zero();
+            this.setupModelMaterials();
         }
-        
-        // 设置模型材质
-        this.setupModelMaterials();
     }
     
     /**
@@ -563,11 +592,23 @@ class ModelViewer {
             }
         });
         
+        // 兼容不同版本的Babylon.js - 获取边界框信息
+        let boundingBox = null;
+        try {
+            if (this.model.getHierarchyBoundingBoxes) {
+                boundingBox = this.model.getHierarchyBoundingBoxes();
+            } else if (this.model.getBoundingInfo) {
+                boundingBox = this.model.getBoundingInfo();
+            }
+        } catch (error) {
+            console.warn('获取边界框信息失败:', error);
+        }
+        
         return {
             vertices: totalVertices,
             faces: Math.floor(totalFaces),
             materials: materials.size,
-            boundingBox: this.model.getHierarchyBoundingBoxes()
+            boundingBox: boundingBox
         };
     }
     

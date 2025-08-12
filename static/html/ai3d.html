@@ -7,12 +7,12 @@
     <link rel="stylesheet" href="/static/css/ai3d.css">
     <link rel="stylesheet" href="/static/css/model-viewer.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <!-- Babylon.js 3D引擎 - 使用更可靠的CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/@babylonjs/core@6.0.0/babylon.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@babylonjs/loaders@6.0.0/babylonjs.loaders.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@babylonjs/materials@6.0.0/babylonjs.materials.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@babylonjs/procedural-textures@6.0.0/babylonjs.proceduralTextures.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@babylonjs/gui@6.0.0/babylonjs.gui.min.js"></script>
+    <!-- Babylon.js 3D引擎 - 使用CDN核心 + 本地GUI模块 -->
+    <script src="https://cdn.babylonjs.com/babylon.js"></script>
+    <script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
+    <script src="https://cdn.babylonjs.com/materialsLibrary/babylonjs.materials.min.js"></script>
+    <script src="https://cdn.babylonjs.com/proceduralTexturesLibrary/babylonjs.proceduralTextures.min.js"></script>
+    <script src="/static/js/babylon.gui.min.js"></script>
 </head>
 <body>
     <!-- 顶部导航栏 -->
@@ -441,11 +441,12 @@
         <button onclick="document.getElementById('debugPanel').style.display='none'" style="margin: 5px 0; padding: 5px 10px; background: #6c757d; color: white; border: none; border-radius: 3px; cursor: pointer;">关闭</button>
     </div>
 
-    <script src="/static/js/utils.js"></script>
-    <script src="/static/js/babylon-fallback.js"></script>
-    <script src="/static/js/simple-viewer.js"></script>
-    <script src="/static/js/model-viewer.js"></script>
-    <script src="/static/js/ai3d.js"></script>
+                <script src="/static/js/utils.js"></script>
+            <script src="/static/js/babylon-fallback.js"></script>
+            <script src="/static/js/simple-viewer.js"></script>
+            <script src="/static/js/model-viewer.js"></script>
+            <script src="/static/js/card-preview-3d.js"></script>
+            <script src="/static/js/ai3d.js"></script>
     
     <!-- 新增：调试工具快捷键 -->
     <script>

@@ -32,6 +32,11 @@ class AI3DPage {
         this.setupFileUpload();
         this.initSearchFeatures(); // 初始化搜索功能
         this.initModelViewer(); // 初始化3D查看器
+        
+        // 添加页面卸载时的清理
+        window.addEventListener('beforeunload', () => {
+            this.cleanupAllPreviews();
+        });
     }
 
     // 加载用户生成次数信息
@@ -1338,8 +1343,11 @@ class AI3DPage {
         modelCard.setAttribute('data-category', model.Category);
         
         modelCard.innerHTML = `
-            <div class="model-card-header">
-                <img src="${model.ThumbnailURL || '/static/models/models_image/model_1.webp'}" alt="${model.Title}" onerror="this.src='/static/models/models_image/model_1.webp'">
+            <div class="model-card-preview-section">
+                <div class="model-preview-container">
+                    <img src="${model.ThumbnailURL || '/static/models/models_image/model_1.webp'}" alt="${model.Title}" class="model-static-image" onerror="this.src='/static/models/models_image/model_1.webp'">
+                    <canvas class="model-3d-preview" style="display: none;"></canvas>
+                </div>
                 <div class="model-card-overlay">
                     <div class="model-card-stats">
                         <span class="stat-item"><i class="fas fa-eye"></i> ${model.ViewCount || 0}</span>
@@ -1348,47 +1356,285 @@ class AI3DPage {
                         <span class="stat-item"><i class="fas fa-bookmark"></i> ${model.CollectCount || 0}</span>
                     </div>
                 </div>
+                <div class="preview-hint">双击进入3D预览</div>
             </div>
-            <div class="model-card-content">
-                <div class="model-card-title">${model.Title}</div>
-                <div class="model-card-description">${model.Description ? (model.Description.length > 120 ? model.Description.substring(0, 120) + '...' : model.Description) : '暂无描述'}</div>
-                <div class="model-card-meta">
-                    <div class="model-card-author">
-                        <img src="${model.User?.Avatar || '/static/source/defalt_head_imag/defalt_1.webp'}" alt="${model.User?.Nickname || '未知用户'}" class="author-avatar" onerror="this.src='/static/source/defalt_head_imag/defalt_1.webp'">
-                        <span class="author-name">${model.User?.Nickname || model.User?.Username || '未知用户'}</span>
+            <div class="model-card-info-section">
+                <div class="model-card-content">
+                    <div class="model-card-title">${model.Title}</div>
+                    <div class="model-card-description">${model.Description ? (model.Description.length > 120 ? model.Description.substring(0, 120) + '...' : model.Description) : '暂无描述'}</div>
+                    <div class="model-card-meta">
+                        <div class="model-card-author">
+                            <img src="${model.User?.Avatar || '/static/source/defalt_head_imag/defalt_1.webp'}" alt="${model.User?.Nickname || '未知用户'}" class="author-avatar" onerror="this.src='/static/source/defalt_head_imag/defalt_1.webp'">
+                            <span class="author-name">${model.User?.Nickname || model.User?.Username || '未知用户'}</span>
+                        </div>
+                        <div class="model-card-category">${this.getCategoryName(model.Category)}</div>
                     </div>
-                    <div class="model-card-category">${this.getCategoryName(model.Category)}</div>
+                    <div class="model-card-tags">
+                        ${model.Tags ? model.Tags.split(',').map(tag => `<span class="tag">${tag.trim()}</span>`).join('') : ''}
+                    </div>
+                    <div class="model-card-status">${this.getStatusText(model.Status)}</div>
                 </div>
-                <div class="model-card-tags">
-                    ${model.Tags ? model.Tags.split(',').map(tag => `<span class="tag">${tag.trim()}</span>`).join('') : ''}
+                <div class="model-card-actions">
+                    ${model.Status === 'completed' ? 
+                        `<div class="action-buttons">
+                            <button class="action-btn view-btn" onclick="ai3dPage.openModelViewer('${model.Title}', '${model.OutputURL}')" title="查看模型">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                            <button class="action-btn download-btn" onclick="ai3dPage.downloadModel('${model.OutputURL}', '${model.Title}')" title="下载模型">
+                                <i class="fas fa-download"></i>
+                            </button>
+                            <button class="action-btn like-btn" onclick="ai3dPage.likeModel(${model.ID})" title="点赞">
+                                <i class="fas fa-heart"></i>
+                            </button>
+                            <button class="action-btn collect-btn" onclick="ai3dPage.collectModel(${model.ID})" title="收藏">
+                                <i class="fas fa-bookmark"></i>
+                            </button>
+                        </div>` : 
+                        `<button class="view-model-btn disabled" disabled>
+                            <i class="fas fa-clock"></i>
+                            ${this.getStatusText(model.Status)}
+                        </button>`
+                    }
                 </div>
-                <div class="model-card-status">${this.getStatusText(model.Status)}</div>
-            </div>
-            <div class="model-card-actions">
-                ${model.Status === 'completed' ? 
-                    `<div class="action-buttons">
-                        <button class="action-btn view-btn" onclick="ai3dPage.openModelViewer('${model.Title}', '${model.OutputURL}')" title="查看模型">
-                            <i class="fas fa-eye"></i>
-                        </button>
-                        <button class="action-btn download-btn" onclick="ai3dPage.downloadModel('${model.OutputURL}', '${model.Title}')" title="下载模型">
-                            <i class="fas fa-download"></i>
-                        </button>
-                        <button class="action-btn like-btn" onclick="ai3dPage.likeModel(${model.ID})" title="点赞">
-                            <i class="fas fa-heart"></i>
-                        </button>
-                        <button class="action-btn collect-btn" onclick="ai3dPage.collectModel(${model.ID})" title="收藏">
-                            <i class="fas fa-bookmark"></i>
-                        </button>
-                    </div>` : 
-                    `<button class="view-model-btn disabled" disabled>
-                        <i class="fas fa-clock"></i>
-                        ${this.getStatusText(model.Status)}
-                    </button>`
-                }
             </div>
         `;
         
+        // 设置卡片标题属性，用于3D预览时显示
+        modelCard.setAttribute('data-title', model.Title);
+        
+        // 添加悬停预览功能
+        if (model.Status === 'completed' && model.OutputURL) {
+            this.setupCardPreview(modelCard, model);
+        }
+        
         return modelCard;
+    }
+
+    // 设置卡片预览功能
+    setupCardPreview(modelCard, model) {
+        const previewSection = modelCard.querySelector('.model-card-preview-section');
+        const staticImage = modelCard.querySelector('.model-static-image');
+        const canvas3D = modelCard.querySelector('.model-3d-preview');
+        let preview3D = null;
+        let isPreviewMode = false;
+        let escKeyHandler = null;
+        let isInitializing = false; // 防止重复初始化的标志
+
+        // 初始化预览状态
+        previewSection.dataset.previewMode = 'false';
+
+                // 只对预览区域添加3D预览功能
+        previewSection.addEventListener('dblclick', () => {
+            console.log(`卡片 ${model.Title} 被双击，当前预览状态:`, isPreviewMode, '初始化状态:', isInitializing);
+            
+            // 防止重复初始化
+            if (isInitializing) {
+                console.log(`卡片 ${model.Title} 正在初始化中，跳过双击事件`);
+                return;
+            }
+            
+            if (!isPreviewMode) {
+                console.log(`开始显示3D预览: ${model.Title}`);
+                isInitializing = true;
+                
+                this.show3DPreview(canvas3D, staticImage, model.OutputURL, modelCard).then(() => {
+                    isPreviewMode = true;
+                    previewSection.dataset.previewMode = 'true';
+                    isInitializing = false;
+                    console.log(`3D预览初始化完成: ${model.Title}`);
+                    
+                    // 为当前卡片添加ESC键监听器
+                    escKeyHandler = (event) => {
+                        if (event.key === 'Escape' && isPreviewMode && modelCard.classList.contains('previewing')) {
+                            console.log(`卡片 ${model.Title} 的ESC键被触发`);
+                            this.hide3DPreview(canvas3D, staticImage, preview3D, modelCard);
+                            isPreviewMode = false;
+                            previewSection.dataset.previewMode = 'false';
+                            // 移除当前卡片的ESC键监听器
+                            document.removeEventListener('keydown', escKeyHandler);
+                            escKeyHandler = null;
+                        }
+                    };
+                    document.addEventListener('keydown', escKeyHandler);
+                    
+                }).catch((error) => {
+                    console.error(`3D预览初始化失败: ${model.Title}`, error);
+                    isInitializing = false;
+                });
+                
+            } else {
+                console.log(`隐藏3D预览: ${model.Title}`);
+                this.hide3DPreview(canvas3D, staticImage, preview3D, modelCard);
+                isPreviewMode = false;
+                previewSection.dataset.previewMode = 'false';
+                // 移除ESC键监听器
+                if (escKeyHandler) {
+                    document.removeEventListener('keydown', escKeyHandler);
+                    escKeyHandler = null;
+                }
+            }
+        });
+        
+        // 清理函数
+        const cleanup = () => {
+            console.log(`清理函数被调用，卡片: ${model.Title}, 预览状态:`, isPreviewMode);
+            
+            // 防护机制：如果卡片正在预览中，不要清理
+            if (modelCard.classList.contains('previewing')) {
+                console.log(`卡片 ${model.Title} 正在预览中，跳过清理`);
+                return;
+            }
+            
+            if (escKeyHandler) {
+                document.removeEventListener('keydown', escKeyHandler);
+                escKeyHandler = null;
+            }
+            if (isPreviewMode) {
+                console.log(`清理函数正在隐藏预览: ${model.Title}`);
+                this.hide3DPreview(canvas3D, staticImage, preview3D, modelCard);
+                isPreviewMode = false;
+                previewSection.dataset.previewMode = 'false';
+            }
+        };
+
+        // 存储清理函数到卡片元素上，方便后续清理
+        modelCard._previewCleanup = cleanup;
+    }
+    
+    // 清理所有预览
+    cleanupAllPreviews() {
+        const allCards = document.querySelectorAll('.model-card');
+        allCards.forEach(card => {
+            if (card._previewCleanup && typeof card._previewCleanup === 'function') {
+                card._previewCleanup();
+            }
+        });
+        console.log('已清理所有卡片预览');
+    }
+
+    // 显示3D预览
+    async show3DPreview(canvas3D, staticImage, modelUrl, modelCard) {
+        console.log('show3DPreview 开始，模型URL:', modelUrl);
+        try {
+            // 添加预览状态类
+            if (modelCard) {
+                modelCard.classList.add('previewing');
+                console.log('已添加previewing类');
+            }
+            
+            // 显示3D画布
+            canvas3D.style.display = 'block';
+            console.log('3D画布已显示');
+            
+            // 显示加载提示
+            this.showLoadingIndicator(modelCard);
+            
+            // 为每个卡片创建独立的预览器实例
+            if (!canvas3D.cardPreview3D) {
+                console.log('创建新的CardPreview3D实例');
+                canvas3D.cardPreview3D = new CardPreview3D(canvas3D);
+            } else {
+                console.log('使用现有的CardPreview3D实例');
+            }
+            
+            // 加载模型
+            console.log('开始加载模型...');
+            await canvas3D.cardPreview3D.loadModel(modelUrl);
+            console.log('模型加载完成');
+            
+            // 隐藏加载提示
+            this.hideLoadingIndicator(modelCard);
+            
+            // 调整画布尺寸以适应新的容器大小
+            setTimeout(() => {
+                if (canvas3D.cardPreview3D && canvas3D.cardPreview3D.isInitialized) {
+                    console.log('调整画布尺寸');
+                    canvas3D.cardPreview3D.resizeCanvas();
+                } else {
+                    console.log('画布尺寸调整跳过：CardPreview3D未就绪');
+                }
+            }, 100);
+            
+            console.log('show3DPreview 完成');
+            
+        } catch (error) {
+            console.error('3D预览加载失败:', error);
+            this.hideLoadingIndicator(modelCard);
+            // 不要在这里调用hide3DPreview，因为可能导致循环调用
+            // 直接隐藏画布即可
+            canvas3D.style.display = 'none';
+            if (modelCard) {
+                modelCard.classList.remove('previewing');
+            }
+        }
+    }
+    
+    // 显示加载指示器
+    showLoadingIndicator(modelCard) {
+        if (!modelCard) return;
+        
+        const loadingDiv = document.createElement('div');
+        loadingDiv.className = 'card-loading-indicator';
+        loadingDiv.innerHTML = `
+            <div class="loading-spinner"></div>
+            <div class="loading-text">正在加载3D模型...</div>
+        `;
+        
+        modelCard.appendChild(loadingDiv);
+    }
+    
+    // 隐藏加载指示器
+    hideLoadingIndicator(modelCard) {
+        if (!modelCard) return;
+        
+        const loadingDiv = modelCard.querySelector('.card-loading-indicator');
+        if (loadingDiv) {
+            loadingDiv.remove();
+        }
+    }
+
+    // 隐藏3D预览
+    hide3DPreview(canvas3D, staticImage, preview3D = null, modelCard = null) {
+        console.log('hide3DPreview 开始');
+        
+        // 获取正确的卡片元素
+        let targetCard = modelCard;
+        if (!targetCard && staticImage) {
+            targetCard = staticImage.closest('.model-card');
+        }
+        
+        if (targetCard) {
+            // 移除预览状态类
+            targetCard.classList.remove('previewing');
+            console.log('已移除previewing类');
+            
+            // 重置卡片的预览状态
+            const previewSection = targetCard.querySelector('.model-card-preview-section');
+            if (previewSection) {
+                previewSection.dataset.previewMode = 'false';
+                console.log('已重置预览状态');
+            }
+        }
+        
+        // 隐藏3D画布
+        canvas3D.style.display = 'none';
+        console.log('3D画布已隐藏');
+        
+        // 清理3D预览资源
+        if (canvas3D.cardPreview3D) {
+            console.log('开始清理CardPreview3D实例');
+            canvas3D.cardPreview3D.dispose();
+            canvas3D.cardPreview3D = null;
+            console.log('CardPreview3D实例已清理');
+        }
+        
+        // 延迟调整画布尺寸，等待CSS过渡完成
+        setTimeout(() => {
+            // 此时cardPreview3D已经被清理，不需要再调整尺寸
+            // 画布尺寸会在下次显示时自动调整
+        }, 350);
+        
+        console.log('hide3DPreview 完成');
     }
 
     // 清除所有缓存
@@ -1821,24 +2067,13 @@ class AI3DPage {
             // 更新模型信息
             this.updateModelInfo(modelInfo);
             
-            // 尝试初始化高级3D查看器（Babylon.js）
+            // 初始化3D查看器（Babylon.js）
             if (!this.modelViewer) {
-                try {
-                    if (typeof ModelViewer !== 'undefined') {
-                        this.modelViewer = new ModelViewer('modelViewerCanvas');
-                        console.log('使用高级3D查看器（Babylon.js）');
-                    } else {
-                        throw new Error('ModelViewer类未定义');
-                    }
-                } catch (error) {
-                    console.warn('高级3D查看器初始化失败，降级到简化版:', error);
-                    // 降级到简化版查看器
-                    if (typeof SimpleModelViewer !== 'undefined') {
-                        this.modelViewer = new SimpleModelViewer('modelViewerCanvas');
-                        console.log('使用简化版3D查看器');
-                    } else {
-                        throw new Error('所有3D查看器都不可用');
-                    }
+                if (typeof ModelViewer !== 'undefined') {
+                    this.modelViewer = new ModelViewer('modelViewerCanvas');
+                    console.log('初始化3D查看器（Babylon.js）');
+                } else {
+                    throw new Error('ModelViewer类未定义，请检查Babylon.js文件是否正确加载');
                 }
             }
             
