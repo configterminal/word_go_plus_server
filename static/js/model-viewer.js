@@ -365,10 +365,8 @@ class ModelViewer {
                 max.z - min.z
             );
             
-            // 调整相机位置
-            const maxDimension = Math.max(size.x, size.y, size.z);
-            this.camera.radius = maxDimension * 2;
-            this.camera.target = center;
+            // 优化相机位置和模型居中
+            this.centerModel(center, size);
             
             // 应用阴影
             if (this.shadowGenerator && this.model) {
@@ -378,12 +376,73 @@ class ModelViewer {
             // 设置模型材质
             this.setupModelMaterials();
             
+            console.log('模型居中设置完成:', {
+                center: center.toString(),
+                size: size.toString(),
+                cameraRadius: this.camera.radius,
+                cameraTarget: this.camera.target.toString()
+            });
+            
         } catch (error) {
             console.warn('设置模型时出错，使用默认设置:', error);
             this.camera.radius = 10;
             this.camera.target = BABYLON.Vector3.Zero();
             this.setupModelMaterials();
         }
+    }
+    
+    /**
+     * 优化模型居中显示
+     */
+    centerModel(center, size) {
+        if (!this.camera) return;
+        
+        // 计算最佳相机距离
+        const maxDimension = Math.max(size.x, size.y, size.z);
+        const minDimension = Math.min(size.x, size.y, size.z);
+        
+        // 根据模型比例调整相机距离
+        let optimalRadius;
+        if (maxDimension / minDimension > 5) {
+            // 细长模型，增加相机距离
+            optimalRadius = maxDimension * 2.5;
+        } else if (maxDimension / minDimension < 0.5) {
+            // 扁平模型，减少相机距离
+            optimalRadius = maxDimension * 1.5;
+        } else {
+            // 正常比例模型
+            optimalRadius = maxDimension * 2.2;
+        }
+        
+        // 设置相机参数
+        this.camera.radius = Math.max(optimalRadius, 5); // 最小距离5
+        this.camera.target = center.clone();
+        
+        // 调整相机角度以获得更好的视角
+        this.camera.alpha = 0; // 水平角度
+        this.camera.beta = Math.PI / 3; // 垂直角度，稍微向下看
+        
+        // 确保相机限制合理
+        this.camera.lowerRadiusLimit = Math.max(optimalRadius * 0.3, 2);
+        this.camera.upperRadiusLimit = optimalRadius * 4;
+        
+        // 平滑相机移动
+        this.camera.inertia = 0.9;
+        this.camera.angularSensibilityX = 1000;
+        this.camera.angularSensibilityY = 1000;
+        
+        // 重置相机到新位置
+        this.camera.setPosition(
+            center.x + optimalRadius * Math.sin(this.camera.alpha) * Math.cos(this.camera.beta),
+            center.y + optimalRadius * Math.sin(this.camera.beta),
+            center.z + optimalRadius * Math.cos(this.camera.alpha) * Math.cos(this.camera.beta)
+        );
+        
+        console.log('相机位置优化完成:', {
+            radius: this.camera.radius,
+            target: this.camera.target.toString(),
+            position: this.camera.position.toString()
+        });
     }
     
     /**
@@ -424,6 +483,41 @@ class ModelViewer {
      */
     resetCamera() {
         if (this.camera) {
+            // 如果有模型，重新计算居中
+            if (this.model) {
+                try {
+                    let boundingBox;
+                    if (this.model.getHierarchyBoundingBoxes) {
+                        boundingBox = this.model.getHierarchyBoundingBoxes();
+                    } else if (this.model.getBoundingInfo) {
+                        boundingBox = this.model.getBoundingInfo();
+                    }
+                    
+                    if (boundingBox) {
+                        const min = boundingBox.min || boundingBox.boundingBox.min;
+                        const max = boundingBox.max || boundingBox.boundingBox.max;
+                        
+                        if (min && max) {
+                            const center = new BABYLON.Vector3(
+                                (min.x + max.x) / 2,
+                                (min.y + max.y) / 2,
+                                (min.z + max.z) / 2
+                            );
+                            const size = new BABYLON.Vector3(
+                                max.x - min.x,
+                                max.y - min.y,
+                                max.z - min.z
+                            );
+                            this.centerModel(center, size);
+                            return;
+                        }
+                    }
+                } catch (error) {
+                    console.warn('重新计算模型居中失败，使用默认设置:', error);
+                }
+            }
+            
+            // 使用默认设置
             this.camera.alpha = this.cameraSettings.alpha;
             this.camera.beta = this.cameraSettings.beta;
             this.camera.radius = this.cameraSettings.radius;
@@ -699,6 +793,86 @@ class ModelViewer {
         } catch (error) {
             console.error('重新初始化失败:', error);
         }
+    }
+    
+    /**
+     * 手动调整模型居中
+     */
+    adjustModelCentering() {
+        if (!this.model || !this.camera) return;
+        
+        try {
+            let boundingBox;
+            if (this.model.getHierarchyBoundingBoxes) {
+                boundingBox = this.model.getHierarchyBoundingBoxes();
+            } else if (this.model.getBoundingInfo) {
+                boundingBox = this.model.getBoundingInfo();
+            }
+            
+            if (boundingBox) {
+                const min = boundingBox.min || boundingBox.boundingBox.min;
+                const max = boundingBox.max || boundingBox.boundingBox.max;
+                
+                if (min && max) {
+                    const center = new BABYLON.Vector3(
+                        (min.x + max.x) / 2,
+                        (min.y + max.y) / 2,
+                        (min.z + max.z) / 2
+                    );
+                    const size = new BABYLON.Vector3(
+                        max.x - min.x,
+                        max.y - min.y,
+                        max.z - min.z
+                    );
+                    
+                    this.centerModel(center, size);
+                    console.log('手动调整模型居中完成');
+                }
+            }
+        } catch (error) {
+            console.warn('手动调整模型居中失败:', error);
+        }
+    }
+    
+    /**
+     * 获取当前模型信息
+     */
+    getModelInfo() {
+        if (!this.model) return null;
+        
+        try {
+            let boundingBox;
+            if (this.model.getHierarchyBoundingBoxes) {
+                boundingBox = this.model.getHierarchyBoundingBoxes();
+            } else if (this.model.getBoundingInfo) {
+                boundingBox = this.model.getBoundingInfo();
+            }
+            
+            if (boundingBox) {
+                const min = boundingBox.min || boundingBox.boundingBox.min;
+                const max = boundingBox.max || boundingBox.boundingBox.max;
+                
+                if (min && max) {
+                    return {
+                        center: new BABYLON.Vector3(
+                            (min.x + max.x) / 2,
+                            (min.y + max.y) / 2,
+                            (min.z + max.z) / 2
+                        ),
+                        size: new BABYLON.Vector3(
+                            max.x - min.x,
+                            max.y - min.y,
+                            max.z - min.z
+                        ),
+                        bounds: { min, max }
+                    };
+                }
+            }
+        } catch (error) {
+            console.warn('获取模型信息失败:', error);
+        }
+        
+        return null;
     }
 }
 
