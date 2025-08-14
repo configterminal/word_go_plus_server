@@ -258,9 +258,22 @@ class ModelViewer {
      * 加载3D模型
      */
     async loadModel(modelUrl, modelInfo = {}) {
-        if (!this.isInitialized) {
-            console.error('ModelViewer未初始化');
-            return false;
+        // 检查初始化状态，如果未初始化或引擎/场景丢失，则重新初始化
+        if (!this.isInitialized || !this.engine || !this.scene) {
+            console.log('ModelViewer需要重新初始化...');
+            this.reinitialize();
+            
+            // 等待重新初始化完成
+            let retryCount = 0;
+            while (!this.isInitialized && retryCount < 10) {
+                await new Promise(resolve => setTimeout(resolve, 100));
+                retryCount++;
+            }
+            
+            if (!this.isInitialized) {
+                console.error('ModelViewer重新初始化失败');
+                return false;
+            }
         }
         
         try {
@@ -495,23 +508,33 @@ class ModelViewer {
      * 显示加载状态
      */
     showLoadingState() {
-        // 创建加载提示
-        const loadingText = new BABYLON.GUI.TextBlock();
-        loadingText.text = "正在加载模型...";
-        loadingText.color = "white";
-        loadingText.fontSize = 24;
+        // 安全检查：确保引擎和场景可用
+        if (!this.engine || !this.scene) {
+            console.warn('无法显示加载状态：引擎或场景未初始化');
+            return;
+        }
         
-        const loadingRect = new BABYLON.GUI.Rectangle();
-        loadingRect.width = 0.3;
-        loadingRect.height = 0.1;
-        loadingRect.cornerRadius = 10;
-        loadingRect.color = "rgba(0,0,0,0.7)";
-        loadingRect.addControl(loadingText);
-        
-        const advancedTexture = BABYLON.GUI.AdvancedDynamicTexture.CreateFullscreenUI("UI");
-        advancedTexture.addControl(loadingRect);
-        
-        this.loadingUI = { text: loadingText, rect: loadingRect, texture: advancedTexture };
+        try {
+            // 创建加载提示
+            const loadingText = new BABYLON.GUI.TextBlock();
+            loadingText.text = "正在加载模型...";
+            loadingText.color = "white";
+            loadingText.fontSize = 24;
+            
+            const loadingRect = new BABYLON.GUI.Rectangle();
+            loadingRect.width = 0.3;
+            loadingRect.height = 0.1;
+            loadingRect.cornerRadius = 10;
+            loadingRect.color = "rgba(0,0,0,0.7)";
+            loadingRect.addControl(loadingText);
+            
+            const advancedTexture = BABYLON.GUI.AdvancedDynamicTexture.CreateFullscreenUI("UI");
+            advancedTexture.addControl(loadingRect);
+            
+            this.loadingUI = { text: loadingText, rect: loadingRect, texture: advancedTexture };
+        } catch (error) {
+            console.warn('创建加载UI失败:', error);
+        }
     }
     
     /**
@@ -528,29 +551,39 @@ class ModelViewer {
      * 显示错误状态
      */
     showErrorState(message) {
-        // 创建错误提示
-        const errorText = new BABYLON.GUI.TextBlock();
-        errorText.text = message;
-        errorText.color = "red";
-        errorText.fontSize = 20;
+        // 安全检查：确保引擎和场景可用
+        if (!this.engine || !this.scene) {
+            console.warn('无法显示错误状态：引擎或场景未初始化');
+            return;
+        }
         
-        const errorRect = new BABYLON.GUI.Rectangle();
-        errorRect.width = 0.4;
-        errorRect.height = 0.15;
-        errorRect.cornerRadius = 10;
-        errorRect.color = "rgba(255,0,0,0.1)";
-        errorRect.thickness = 2;
-        errorRect.addControl(errorText);
-        
-        const advancedTexture = BABYLON.GUI.AdvancedDynamicTexture.CreateFullscreenUI("ErrorUI");
-        advancedTexture.addControl(errorRect);
-        
-        this.errorUI = { text: errorText, rect: errorRect, texture: advancedTexture };
-        
-        // 3秒后自动隐藏
-        setTimeout(() => {
-            this.hideErrorState();
-        }, 3000);
+        try {
+            // 创建错误提示
+            const errorText = new BABYLON.GUI.TextBlock();
+            errorText.text = message;
+            errorText.color = "red";
+            errorText.fontSize = 20;
+            
+            const errorRect = new BABYLON.GUI.Rectangle();
+            errorRect.width = 0.4;
+            errorRect.height = 0.15;
+            errorRect.cornerRadius = 10;
+            errorRect.color = "rgba(255,0,0,0.1)";
+            errorRect.thickness = 2;
+            errorRect.addControl(errorText);
+            
+            const advancedTexture = BABYLON.GUI.AdvancedDynamicTexture.CreateFullscreenUI("ErrorUI");
+            advancedTexture.addControl(errorRect);
+            
+            this.errorUI = { text: errorText, rect: errorRect, texture: advancedTexture };
+            
+            // 3秒后自动隐藏
+            setTimeout(() => {
+                this.hideErrorState();
+            }, 3000);
+        } catch (error) {
+            console.warn('创建错误UI失败:', error);
+        }
     }
     
     /**
@@ -631,14 +664,41 @@ class ModelViewer {
         
         if (this.scene) {
             this.scene.dispose();
+            this.scene = null;
         }
         
         if (this.engine) {
             this.engine.dispose();
+            this.engine = null;
+        }
+        
+        // 清理UI元素
+        if (this.loadingUI) {
+            this.hideLoadingState();
+        }
+        if (this.errorUI) {
+            this.hideErrorState();
         }
         
         this.isInitialized = false;
         console.log('ModelViewer已销毁');
+    }
+    
+    /**
+     * 重新初始化查看器
+     */
+    reinitialize() {
+        if (this.isInitialized) {
+            console.log('ModelViewer已经初始化，无需重新初始化');
+            return;
+        }
+        
+        try {
+            console.log('重新初始化ModelViewer...');
+            this.init();
+        } catch (error) {
+            console.error('重新初始化失败:', error);
+        }
     }
 }
 
