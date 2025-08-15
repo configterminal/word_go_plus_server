@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>网格大小测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .grid-test {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+        .grid-item {
+            border: 1px solid #ddd;
+            padding: 15px;
+            border-radius: 5px;
+            background: #fafafa;
+        }
+        .grid-item h3 {
+            margin-top: 0;
+            color: #333;
+        }
+        .result {
+            background: #e8f5e8;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+            font-family: monospace;
+        }
+        .warning {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        input[type="number"] {
+            width: 80px;
+            padding: 5px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>网格大小覆盖面积测试</h1>
+        <p>这个页面用于测试不同网格大小设置下的覆盖面积计算</p>
+        
+        <div class="warning">
+            <strong>问题说明：</strong> 之前发现当网格设置为100m时，覆盖面积比90m时更小，这是因为网格大小分类逻辑的问题。
+        </div>
+        
+        <div class="grid-test">
+            <div class="grid-item">
+                <h3>测试网格大小</h3>
+                <label>网格大小 (米): <input type="number" id="gridSizeInput" value="100" min="1" max="1000"></label><br><br>
+                <button onclick="testGridSize()">计算覆盖面积</button>
+                <button onclick="compareGridSizes()">对比测试</button>
+            </div>
+            
+            <div class="grid-item">
+                <h3>计算结果</h3>
+                <div id="result" class="result">点击"计算覆盖面积"按钮查看结果</div>
+            </div>
+        </div>
+        
+        <div class="grid-item">
+            <h3>网格大小分类逻辑</h3>
+            <div id="logicExplanation">
+                <p><strong>修复前的问题：</strong></p>
+                <ul>
+                    <li>100m网格：覆盖200×200米 = 40,000平方米，10×10格 = 100格</li>
+                    <li>90m网格：覆盖270×270米 = 72,900平方米，15×15格 = 225格</li>
+                </ul>
+                <p><strong>修复后的逻辑：</strong></p>
+                <ul>
+                    <li>≥100m网格：覆盖(gridSize×3)×(gridSize×3)米，最少15×15格</li>
+                    <li>10-100m网格：覆盖(gridSize×3)×(gridSize×3)米，最少15×15格</li>
+                    <li>1-10m网格：覆盖(gridSize×5)×(gridSize×5)米，最少20×20格</li>
+                    <li>&lt;1m网格：覆盖(gridSize×10)×(gridSize×10)米，最少20×20格</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 模拟网格大小计算逻辑（与model-viewer.js中的逻辑一致）
+        function calculateGridCoverage(gridSize) {
+            let totalSize, subdivisions;
+            
+            if (gridSize >= 100) {
+                // 超大型模型（≥100米）：网格覆盖模型3倍范围，每格显示网格大小
+                totalSize = Math.max(300, gridSize * 3);
+                subdivisions = Math.max(15, Math.floor(totalSize / gridSize));
+            } else if (gridSize >= 10) {
+                // 大型模型（10-100米）：网格覆盖模型3倍范围，每格显示网格大小
+                totalSize = Math.max(50, gridSize * 3);
+                subdivisions = Math.max(15, Math.floor(totalSize / gridSize));
+            } else if (gridSize >= 1) {
+                // 中型模型（1-10米）：网格覆盖模型5倍范围，每格显示1米
+                totalSize = Math.max(20, gridSize * 5);
+                subdivisions = Math.max(20, Math.floor(totalSize / 1));
+            } else {
+                // 小型模型（<1米）：网格覆盖模型10倍范围，每格显示0.1米
+                totalSize = Math.max(10, gridSize * 10);
+                subdivisions = Math.max(20, Math.floor(totalSize / 0.1));
+            }
+            
+            return {
+                gridSize: gridSize,
+                totalSize: totalSize,
+                subdivisions: subdivisions,
+                coverageArea: totalSize * totalSize,
+                totalGrids: subdivisions * subdivisions
+            };
+        }
+        
+        function testGridSize() {
+            const gridSize = parseFloat(document.getElementById('gridSizeInput').value);
+            if (isNaN(gridSize) || gridSize <= 0) {
+                alert('请输入有效的网格大小');
+                return;
+            }
+            
+            const result = calculateGridCoverage(gridSize);
+            
+            document.getElementById('result').innerHTML = `
+                <strong>网格大小:</strong> ${result.gridSize}米<br>
+                <strong>覆盖范围:</strong> ${result.totalSize}×${result.totalSize}米<br>
+                <strong>覆盖面积:</strong> ${result.coverageArea.toLocaleString()}平方米<br>
+                <strong>细分数量:</strong> ${result.subdivisions}×${result.subdivisions}<br>
+                <strong>网格总数:</strong> ${result.totalGrids}格<br>
+                <strong>每格实际大小:</strong> ${(result.totalSize / result.subdivisions).toFixed(2)}米
+            `;
+        }
+        
+        function compareGridSizes() {
+            const sizes = [50, 90, 100, 150, 200];
+            let comparison = '<h4>不同网格大小对比：</h4>';
+            
+            sizes.forEach(size => {
+                const result = calculateGridCoverage(size);
+                comparison += `
+                    <div style="margin: 10px 0; padding: 10px; border-left: 3px solid #007bff;">
+                        <strong>${size}米网格:</strong><br>
+                        覆盖面积: ${result.coverageArea.toLocaleString()}平方米<br>
+                        网格总数: ${result.totalGrids}格
+                    </div>
+                `;
+            });
+            
+            document.getElementById('result').innerHTML = comparison;
+        }
+        
+        // 页面加载时自动计算一次
+        window.onload = function() {
+            testGridSize();
+        };
+    </script>
+</body>
+</html>

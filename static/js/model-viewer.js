@@ -14,11 +14,11 @@ class ModelViewer {
         this.isInitialized = false;
         this.currentModelUrl = null;
         
-        // 相机设置
+        // 相机设置 - 优化大型模型显示
         this.cameraSettings = {
             alpha: 0,
             beta: Math.PI / 3,
-            radius: 10,
+            radius: 50, // 增加默认半径以更好地显示大型模型
             target: BABYLON.Vector3.Zero()
         };
         
@@ -34,6 +34,16 @@ class ModelViewer {
             intensity: 1.0,
             ambientIntensity: 0.3,
             shadows: true
+        };
+        
+        // 网格设置
+        this.gridSettings = {
+            grid: null,
+            gridMaterial: null,
+            gridSize: 1.0, // 每格的大小
+            gridWidth: 20, // 网格总宽度
+            gridHeight: 20, // 网格总高度
+            gridSubdivisions: 20 // 网格细分数量
         };
         
         this.init();
@@ -133,9 +143,9 @@ class ModelViewer {
             this.scene
         );
         
-        // 相机设置
+        // 相机设置 - 优化大型模型显示
         this.camera.lowerRadiusLimit = 1;
-        this.camera.upperRadiusLimit = 50;
+        this.camera.upperRadiusLimit = 500; // 大幅增加上限以支持大型模型
         this.camera.lowerBetaLimit = 0.1;
         this.camera.upperBetaLimit = Math.PI - 0.1;
         this.camera.wheelDeltaPercentage = 0.01;
@@ -190,19 +200,8 @@ class ModelViewer {
         // 设置背景色
         this.scene.clearColor = new BABYLON.Color4(0.95, 0.95, 0.95, 1);
         
-        // 添加网格辅助线
-        const grid = BABYLON.MeshBuilder.CreateGround("grid", {
-            width: 20,
-            height: 20,
-            subdivisions: 20
-        }, this.scene);
-        
-        const gridMaterial = new BABYLON.GridMaterial("gridMaterial", this.scene);
-        gridMaterial.gridRatio = 1;
-        gridMaterial.opacity = 0.3;
-        gridMaterial.mainColor = new BABYLON.Color3(0.5, 0.5, 0.5);
-        gridMaterial.lineColor = new BABYLON.Color3(0.3, 0.3, 0.3);
-        grid.material = gridMaterial;
+        // 创建网格
+        this.createGrid();
         
         // 添加坐标轴
         const axisX = BABYLON.MeshBuilder.CreateLines("axisX", {
@@ -368,6 +367,9 @@ class ModelViewer {
             // 优化相机位置和模型居中
             this.centerModel(center, size);
             
+            // 智能计算并设置网格大小
+            this.autoAdjustGridSize(size);
+            
             // 应用阴影
             if (this.shadowGenerator && this.model) {
                 this.shadowGenerator.addShadowCaster(this.model, true);
@@ -401,30 +403,30 @@ class ModelViewer {
         const maxDimension = Math.max(size.x, size.y, size.z);
         const minDimension = Math.min(size.x, size.y, size.z);
         
-        // 根据模型比例调整相机距离
+        // 根据模型比例调整相机距离 - 优化大型模型显示
         let optimalRadius;
         if (maxDimension / minDimension > 5) {
             // 细长模型，增加相机距离
-            optimalRadius = maxDimension * 2.5;
+            optimalRadius = maxDimension * 3.0;
         } else if (maxDimension / minDimension < 0.5) {
             // 扁平模型，减少相机距离
-            optimalRadius = maxDimension * 1.5;
+            optimalRadius = maxDimension * 2.0;
         } else {
             // 正常比例模型
-            optimalRadius = maxDimension * 2.2;
+            optimalRadius = maxDimension * 2.5;
         }
         
-        // 设置相机参数
-        this.camera.radius = Math.max(optimalRadius, 5); // 最小距离5
+        // 设置相机参数 - 确保大型模型可见
+        this.camera.radius = Math.max(optimalRadius, 10); // 增加最小距离
         this.camera.target = center.clone();
         
         // 调整相机角度以获得更好的视角
         this.camera.alpha = 0; // 水平角度
         this.camera.beta = Math.PI / 3; // 垂直角度，稍微向下看
         
-        // 确保相机限制合理
-        this.camera.lowerRadiusLimit = Math.max(optimalRadius * 0.3, 2);
-        this.camera.upperRadiusLimit = optimalRadius * 4;
+        // 确保相机限制合理 - 支持更大的视野范围
+        this.camera.lowerRadiusLimit = Math.max(optimalRadius * 0.2, 5);
+        this.camera.upperRadiusLimit = Math.max(optimalRadius * 6, 1000); // 大幅增加上限
         
         // 平滑相机移动
         this.camera.inertia = 0.9;
@@ -443,6 +445,31 @@ class ModelViewer {
             target: this.camera.target.toString(),
             position: this.camera.position.toString()
         });
+        
+        // 对于超大型模型，进一步优化相机设置
+        if (maxDimension > 100) {
+            this.optimizeCameraForLargeModel(maxDimension);
+        }
+    }
+    
+    /**
+     * 针对超大型模型优化相机设置
+     */
+    optimizeCameraForLargeModel(maxDimension) {
+        if (!this.camera) return;
+        
+        // 调整相机灵敏度以适应大型模型
+        this.camera.panningSensibility = maxDimension * 2;
+        this.camera.angularSensibilityX = maxDimension * 5;
+        this.camera.angularSensibilityY = maxDimension * 5;
+        
+        // 调整滚轮缩放灵敏度
+        this.camera.wheelDeltaPercentage = 0.005; // 减小滚轮缩放步长
+        
+        // 增加惯性以获得更平滑的相机移动
+        this.camera.inertia = 0.95;
+        
+        console.log('超大型模型相机优化完成，最大尺寸:', maxDimension);
     }
     
     /**
@@ -832,6 +859,465 @@ class ModelViewer {
         } catch (error) {
             console.warn('手动调整模型居中失败:', error);
         }
+    }
+    
+    /**
+     * 创建智能网格 - 根据模型尺寸自动调整
+     */
+    createGrid() {
+        try {
+            // 如果已有网格，先移除
+            if (this.gridSettings.grid) {
+                this.gridSettings.grid.dispose();
+            }
+            
+            // 创建新的网格
+            this.gridSettings.grid = BABYLON.MeshBuilder.CreateGround("grid", {
+                width: this.gridSettings.gridWidth,
+                height: this.gridSettings.gridHeight,
+                subdivisions: this.gridSettings.gridSubdivisions
+            }, this.scene);
+            
+            // 创建网格材质
+            this.gridSettings.gridMaterial = new BABYLON.GridMaterial("gridMaterial", this.scene);
+            
+            // 网格精度设置：每格代表实际的物理尺寸
+            // 这是关键修复：确保网格每格显示正确的物理尺寸
+            this.gridSettings.gridMaterial.gridRatio = 1.0; // 1.0表示每格显示网格大小
+            
+            // 根据网格精度调整网格线密度
+            if (this.gridSettings.gridSize >= 10) {
+                // 大网格：低密度，适合概览
+                this.gridSettings.gridMaterial.opacity = 0.3;
+            } else if (this.gridSettings.gridSize >= 1) {
+                // 中网格：中等密度，适合设计
+                this.gridSettings.gridMaterial.opacity = 0.4;
+            } else if (this.gridSettings.gridSize >= 0.1) {
+                // 小网格：高密度，适合工程
+                this.gridSettings.gridMaterial.opacity = 0.5;
+            } else if (this.gridSettings.gridSize >= 0.01) {
+                // 微网格：超高密度，适合精密
+                this.gridSettings.gridMaterial.opacity = 0.6;
+            } else {
+                // 超微网格：最高密度，适合微细
+                this.gridSettings.gridMaterial.opacity = 0.7;
+            }
+            this.gridSettings.gridMaterial.mainColor = new BABYLON.Color3(0.6, 0.6, 0.6);
+            this.gridSettings.gridMaterial.lineColor = new BABYLON.Color3(0.4, 0.4, 0.4);
+            
+            this.gridSettings.grid.material = this.gridSettings.gridMaterial;
+            
+            console.log('智能网格创建成功:', {
+                网格精度: this.gridSettings.gridSize + '米/格',
+                网格总尺寸: this.gridSettings.gridWidth + 'x' + this.gridSettings.gridHeight + '米',
+                细分数量: this.gridSettings.gridSubdivisions,
+                网格密度比: 1.0,
+                说明: `每格代表${this.gridSettings.gridSize}米，模型尺寸÷网格大小=占用格子数`,
+                精度等级: this.getGridPrecisionLevel(this.gridSettings.gridSize),
+                透明度: this.gridSettings.gridMaterial.opacity
+            });
+            
+        } catch (error) {
+            console.error('创建网格失败:', error);
+        }
+    }
+    
+    /**
+     * 智能更新网格大小 - 根据模型尺寸自动计算最佳网格
+     */
+    updateGridSize(gridSize) {
+        try {
+            this.gridSettings.gridSize = gridSize;
+            
+            // 智能计算网格总尺寸和细分数量
+            let totalSize, subdivisions;
+            
+            if (gridSize >= 100) {
+                // 超大型模型（≥100米）：网格覆盖模型3倍范围，每格显示网格大小
+                totalSize = Math.max(300, gridSize * 3);
+                subdivisions = Math.max(15, Math.floor(totalSize / gridSize));
+            } else if (gridSize >= 10) {
+                // 大型模型（10-100米）：网格覆盖模型3倍范围，每格显示网格大小
+                totalSize = Math.max(50, gridSize * 3);
+                subdivisions = Math.max(15, Math.floor(totalSize / gridSize));
+            } else if (gridSize >= 1) {
+                // 中型模型（1-10米）：网格覆盖模型5倍范围，每格显示网格大小
+                totalSize = Math.max(20, gridSize * 5);
+                subdivisions = Math.max(20, Math.floor(totalSize / gridSize));
+            } else if (gridSize >= 0.1) {
+                // 小型模型（0.1-1米）：网格覆盖模型10倍范围，每格显示网格大小
+                totalSize = Math.max(10, gridSize * 10);
+                subdivisions = Math.max(20, Math.floor(totalSize / gridSize));
+            } else if (gridSize >= 0.01) {
+                // 微型模型（0.01-0.1米）：网格覆盖模型20倍范围，每格显示网格大小
+                totalSize = Math.max(5, gridSize * 20);
+                subdivisions = Math.max(25, Math.floor(totalSize / gridSize));
+            } else {
+                // 超微型模型（<0.01米）：网格覆盖模型50倍范围，每格显示网格大小
+                totalSize = Math.max(2, gridSize * 50);
+                subdivisions = Math.max(30, Math.floor(totalSize / gridSize));
+            }
+            
+            this.gridSettings.gridWidth = totalSize;
+            this.gridSettings.gridHeight = totalSize;
+            this.gridSettings.gridSubdivisions = subdivisions;
+            
+            // 重新创建网格以应用新的大小
+            this.createGrid();
+            
+            console.log('智能网格更新完成:', {
+                网格精度: gridSize + '米/格',
+                总尺寸: totalSize + 'x' + totalSize + '米',
+                细分数量: subdivisions,
+                每格实际显示: this.getGridDisplaySize(gridSize) + '米',
+                网格覆盖面积: (totalSize * totalSize) + '平方米',
+                网格格子总数: (subdivisions * subdivisions) + '格',
+                精度等级: this.getGridPrecisionLevel(gridSize),
+                说明: `网格精度${gridSize}米/格，模型尺寸÷网格精度=占用格子数`
+            });
+            
+        } catch (error) {
+            console.error('更新网格大小失败:', error);
+        }
+    }
+    
+    /**
+     * 获取网格每格实际显示的大小
+     */
+    getGridDisplaySize(gridSize) {
+        // 所有模型都显示实际的网格大小
+        return gridSize;
+    }
+    
+    /**
+     * 获取网格精度等级
+     */
+    getGridPrecisionLevel(gridSize) {
+        if (gridSize >= 100) {
+            return '超低精度（概览级）';
+        } else if (gridSize >= 10) {
+            return '低精度（规划级）';
+        } else if (gridSize >= 1) {
+            return '中精度（设计级）';
+        } else if (gridSize >= 0.1) {
+            return '高精度（工程级）';
+        } else if (gridSize >= 0.01) {
+            return '超高精度（精密级）';
+        } else {
+            return '超超高精度（微细级）';
+        }
+    }
+    
+    /**
+     * 自动调整网格大小 - 根据模型尺寸智能计算
+     */
+    autoAdjustGridSize(modelSize) {
+        try {
+            const maxDimension = Math.max(modelSize.x, modelSize.y, modelSize.z);
+            
+            // 根据模型尺寸智能选择网格大小
+            let optimalGridSize;
+            
+            if (maxDimension >= 100) {
+                // 超大型模型（≥100米）：每格10-50米
+                optimalGridSize = Math.max(10, Math.floor(maxDimension / 20));
+            } else if (maxDimension >= 10) {
+                // 大型模型（10-100米）：每格1-10米
+                optimalGridSize = Math.max(1, Math.floor(maxDimension / 10));
+            } else if (maxDimension >= 1) {
+                // 中型模型（1-10米）：每格0.1-1米
+                optimalGridSize = Math.max(0.1, maxDimension / 10);
+            } else if (maxDimension >= 0.1) {
+                // 小型模型（0.1-1米）：每格0.01-0.1米
+                optimalGridSize = Math.max(0.01, maxDimension / 10);
+            } else if (maxDimension >= 0.01) {
+                // 微型模型（0.01-0.1米）：每格0.001-0.01米
+                optimalGridSize = Math.max(0.001, maxDimension / 10);
+            } else {
+                // 超微型模型（<0.01米）：每格0.0001-0.001米
+                optimalGridSize = Math.max(0.0001, maxDimension / 10);
+            }
+            
+            // 更新网格大小
+            this.updateGridSize(optimalGridSize);
+            
+            console.log('自动网格调整完成:', {
+                模型最大尺寸: maxDimension + '米',
+                推荐网格精度: optimalGridSize + '米/格',
+                每格实际显示: this.getGridDisplaySize(optimalGridSize) + '米',
+                精度等级: this.getGridPrecisionLevel(optimalGridSize),
+                说明: `根据模型尺寸自动选择${optimalGridSize}米/格的网格精度`
+            });
+            
+        } catch (error) {
+            console.error('自动调整网格大小失败:', error);
+        }
+    }
+    
+    /**
+     * 切换网格显示
+     */
+    toggleGrid(show) {
+        try {
+            if (this.gridSettings.grid) {
+                this.gridSettings.grid.setEnabled(show);
+                this.updateStatus(`网格显示: ${show ? '开启' : '关闭'}`);
+            }
+        } catch (error) {
+            console.error('切换网格显示失败:', error);
+        }
+    }
+    
+    /**
+     * 切换坐标轴显示
+     */
+    toggleAxes(show) {
+        try {
+            // 查找坐标轴网格
+            const axisX = this.scene.getMeshByName("axisX");
+            const axisY = this.scene.getMeshByName("axisY");
+            const axisZ = this.scene.getMeshByName("axisZ");
+            
+            if (axisX) axisX.setEnabled(show);
+            if (axisY) axisY.setEnabled(show);
+            if (axisZ) axisZ.setEnabled(show);
+            
+            this.updateStatus(`坐标轴显示: ${show ? '开启' : '关闭'}`);
+            
+        } catch (error) {
+            console.error('切换坐标轴显示失败:', error);
+        }
+    }
+    
+    /**
+     * 切换边界框显示
+     */
+    toggleBoundingBox(show) {
+        try {
+            this.renderSettings.showBoundingBox = show;
+            
+            if (this.model) {
+                if (show) {
+                    // 显示边界框
+                    if (!this.model.boundingBox) {
+                        this.model.boundingBox = new BABYLON.BoundingBoxGizmo();
+                        this.model.boundingBox.attachToMesh(this.model);
+                    }
+                } else {
+                    // 隐藏边界框
+                    if (this.model.boundingBox) {
+                        this.model.boundingBox.dispose();
+                        this.model.boundingBox = null;
+                    }
+                }
+            }
+            
+            this.updateStatus(`边界框显示: ${show ? '开启' : '关闭'}`);
+            
+        } catch (error) {
+            console.error('切换边界框显示失败:', error);
+        }
+    }
+    
+    /**
+     * 设置渲染模式
+     */
+    setRenderMode(mode) {
+        try {
+            this.renderSettings.wireframe = (mode === 'wireframe');
+            
+            if (this.model) {
+                this.model.material.wireframe = this.renderSettings.wireframe;
+            }
+            
+            this.updateStatus(`渲染模式: ${mode}`);
+            
+        } catch (error) {
+            console.error('设置渲染模式失败:', error);
+        }
+    }
+    
+    /**
+     * 设置相机模式
+     */
+    setCameraMode(mode) {
+        try {
+            if (mode === 'free' && this.camera instanceof BABYLON.ArcRotateCamera) {
+                // 切换到自由相机
+                const freeCamera = new BABYLON.FreeCamera("freeCamera", this.camera.position, this.scene);
+                freeCamera.setTarget(this.camera.target);
+                this.scene.activeCamera = freeCamera;
+                this.camera = freeCamera;
+            } else if (mode === 'orbit' && this.camera instanceof BABYLON.FreeCamera) {
+                // 切换到轨道相机
+                const orbitCamera = new BABYLON.ArcRotateCamera("orbitCamera", 0, Math.PI / 3, 10, BABYLON.Vector3.Zero(), this.scene);
+                this.scene.activeCamera = orbitCamera;
+                this.camera = orbitCamera;
+            }
+            
+            this.updateStatus(`相机模式: ${mode}`);
+            
+        } catch (error) {
+            console.error('设置相机模式失败:', error);
+        }
+    }
+    
+    /**
+     * 更新环境光强度
+     */
+    updateAmbientLight(intensity) {
+        try {
+            if (this.lightSettings.ambientIntensity !== undefined) {
+                this.lightSettings.ambientIntensity = parseFloat(intensity);
+                
+                // 更新环境光
+                if (this.scene.ambientColor) {
+                    this.scene.ambientColor = new BABYLON.Color3(
+                        this.lightSettings.ambientIntensity,
+                        this.lightSettings.ambientIntensity,
+                        this.lightSettings.ambientIntensity
+                    );
+                }
+            }
+        } catch (error) {
+            console.error('更新环境光失败:', error);
+        }
+    }
+    
+    /**
+     * 更新主光源强度
+     */
+    updateMainLight(intensity) {
+        try {
+            if (this.light && this.lightSettings.intensity !== undefined) {
+                this.lightSettings.intensity = parseFloat(intensity);
+                this.light.intensity = this.lightSettings.intensity;
+            }
+        } catch (error) {
+            console.error('更新主光源失败:', error);
+        }
+    }
+    
+    /**
+     * 更新变换
+     */
+    updateTransform(type, axis, value) {
+        try {
+            if (this.model) {
+                const numValue = parseFloat(value) || 0;
+                
+                switch (type) {
+                    case 'scale':
+                        if (axis === 'X') this.model.scaling.x = numValue;
+                        else if (axis === 'Y') this.model.scaling.y = numValue;
+                        else if (axis === 'Z') this.model.scaling.z = numValue;
+                        break;
+                    case 'rotation':
+                        if (axis === 'X') this.model.rotation.x = numValue * Math.PI / 180;
+                        else if (axis === 'Y') this.model.rotation.y = numValue * Math.PI / 180;
+                        else if (axis === 'Z') this.model.rotation.z = numValue * Math.PI / 180;
+                        break;
+                    case 'position':
+                        if (axis === 'X') this.model.position.x = numValue;
+                        else if (axis === 'Y') this.model.position.y = numValue;
+                        else if (axis === 'Z') this.model.position.z = numValue;
+                        break;
+                }
+            }
+        } catch (error) {
+            console.error('更新变换失败:', error);
+        }
+    }
+    
+    /**
+     * 适应视图 - 优化大型模型显示
+     */
+    fitToView() {
+        try {
+            if (this.model) {
+                // 获取模型信息
+                const modelInfo = this.getModelInfo();
+                if (modelInfo) {
+                    const { center, size } = modelInfo;
+                    const maxDimension = Math.max(size.x, size.y, size.z);
+                    
+                    // 根据模型大小选择不同的适应策略
+                    if (maxDimension > 100) {
+                        // 超大型模型：使用更保守的缩放
+                        this.fitLargeModelToView(center, size);
+                    } else if (maxDimension > 50) {
+                        // 大型模型：使用标准缩放
+                        this.centerModel(center, size);
+                    } else {
+                        // 中小型模型：使用原有方法
+                        this.adjustModelCentering();
+                    }
+                } else {
+                    // 如果无法获取模型信息，使用原有方法
+                    this.adjustModelCentering();
+                }
+            }
+        } catch (error) {
+            console.error('适应视图失败:', error);
+        }
+    }
+    
+    /**
+     * 大型模型适应视图
+     */
+    fitLargeModelToView(center, size) {
+        if (!this.camera) return;
+        
+        const maxDimension = Math.max(size.x, size.y, size.z);
+        
+        // 对于超大型模型，使用更大的缩放系数
+        const scaleFactor = maxDimension > 500 ? 4.0 : 3.5;
+        const optimalRadius = maxDimension * scaleFactor;
+        
+        // 设置相机参数
+        this.camera.radius = Math.max(optimalRadius, 50);
+        this.camera.target = center.clone();
+        
+        // 调整相机角度
+        this.camera.alpha = 0;
+        this.camera.beta = Math.PI / 3;
+        
+        // 设置相机限制
+        this.camera.lowerRadiusLimit = Math.max(optimalRadius * 0.15, 10);
+        this.camera.upperRadiusLimit = Math.max(optimalRadius * 8, 2000);
+        
+        // 优化相机移动
+        this.camera.inertia = 0.95;
+        this.camera.panningSensibility = maxDimension * 3;
+        this.camera.angularSensibilityX = maxDimension * 8;
+        this.camera.angularSensibilityY = maxDimension * 8;
+        this.camera.wheelDeltaPercentage = 0.003;
+        
+        console.log('大型模型适应视图完成，半径:', this.camera.radius, '最大尺寸:', maxDimension);
+    }
+    
+    /**
+     * 重置相机
+     */
+    resetCamera() {
+        try {
+            if (this.camera && this.cameraSettings) {
+                this.camera.alpha = this.cameraSettings.alpha;
+                this.camera.beta = this.cameraSettings.beta;
+                this.camera.radius = this.cameraSettings.radius;
+                this.camera.target = this.cameraSettings.target.clone();
+            }
+        } catch (error) {
+            console.error('重置相机失败:', error);
+        }
+    }
+    
+    /**
+     * 更新状态
+     */
+    updateStatus(text) {
+        // 这个方法可以在子类中重写
+        console.log('ModelViewer状态:', text);
     }
     
     /**

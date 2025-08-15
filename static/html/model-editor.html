@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D模型编辑查看器</title>
+    
+    <!-- Babylon.js -->
+    <script src="https://cdn.babylonjs.com/babylon.js"></script>
+    <script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
+    <script src="https://cdn.babylonjs.com/materialsLibrary/babylonjs.materials.min.js"></script>
+    <script src="../js/babylon.gui.min.js"></script>
+    
+    <!-- 核心模块 -->
+    <script src="../js/model-viewer.js"></script>
+    <script src="../js/model-editor.js"></script>
+    
+    <!-- 样式 -->
+    <link rel="stylesheet" href="../css/model-editor.css">
+</head>
+<body>
+    <!-- 顶部菜单栏 -->
+    <header class="menu-bar">
+        <div class="menu-left">
+            <h1>3D模型编辑查看器</h1>
+            <span id="modelStatus">未加载模型</span>
+        </div>
+        
+        <nav class="menu-nav">
+            <div class="menu-group">
+                <span>文件</span>
+                <button id="openModelBtn">📁 打开</button>
+                <button id="saveModelBtn" disabled>💾 保存</button>
+                <button id="exportModelBtn" disabled>📤 导出</button>
+            </div>
+            
+            <div class="menu-group">
+                <span>视图</span>
+                <button id="resetViewBtn">🔄 重置</button>
+                <button id="fitToViewBtn">🔍 适应</button>
+                <button id="fullscreenBtn">⛶ 全屏</button>
+            </div>
+            
+            <div class="menu-group">
+                <span>工具</span>
+                <button id="screenshotBtn">📸 截图</button>
+            </div>
+        </nav>
+        
+                                <div class="menu-right">
+                            <!-- FPS和内存显示已移动到左下角模型信息控件中 -->
+                        </div>
+    </header>
+
+    <!-- 主要内容 -->
+    <main class="main-content">
+        <!-- 左侧工具栏 -->
+        <aside class="toolbar">
+            <div class="toolbar-section">
+                <h3>视图控制</h3>
+                <div class="tool-group">
+                    <label>相机模式</label>
+                    <select id="cameraMode">
+                        <option value="orbit">轨道相机</option>
+                        <option value="free">自由相机</option>
+                    </select>
+                </div>
+                
+                <div class="tool-group">
+                    <label>渲染模式</label>
+                    <div class="tool-buttons">
+                        <button id="solidMode" class="active">实体</button>
+                        <button id="wireframeMode">线框</button>
+                        <button id="pointsMode">点云</button>
+                    </div>
+                </div>
+                
+                <div class="tool-group">
+                    <label>显示选项</label>
+                    <div class="tool-checkboxes">
+                        <label><input type="checkbox" id="showGrid" checked> 网格</label>
+                        <label><input type="checkbox" id="showAxes" checked> 坐标轴</label>
+                        <label><input type="checkbox" id="showBoundingBox"> 边界框</label>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="toolbar-section">
+                <h3>光照设置</h3>
+                <div class="tool-group">
+                    <label>环境光强度</label>
+                    <input type="range" id="ambientIntensity" min="0" max="2" step="0.1" value="0.3">
+                    <span id="ambientValue">0.3</span>
+                </div>
+                
+                <div class="tool-group">
+                    <label>主光源强度</label>
+                    <input type="range" id="mainLightIntensity" min="0" max="3" step="0.1" value="1.0">
+                    <span id="mainLightValue">1.0</span>
+                </div>
+            </div>
+            
+            <div class="toolbar-section">
+                <h3>模型属性</h3>
+                <div class="tool-group">
+                    <label>模型名称</label>
+                    <input type="text" id="modelName" placeholder="输入模型名称">
+                </div>
+                
+                <div class="tool-group">
+                    <label>缩放</label>
+                    <div class="tool-vector">
+                        <input type="number" id="scaleX" step="0.1" value="1.0" placeholder="X">
+                        <input type="number" id="scaleY" step="0.1" value="1.0" placeholder="Y">
+                        <input type="number" id="scaleZ" step="0.1" value="1.0" placeholder="Z">
+                    </div>
+                </div>
+                
+                <div class="tool-group">
+                    <label>旋转</label>
+                    <div class="tool-vector">
+                        <input type="number" id="rotationX" step="1" value="0" placeholder="X°">
+                        <input type="number" id="rotationY" step="1" value="0" placeholder="Y°">
+                        <input type="number" id="rotationZ" step="1" value="0" placeholder="Z°">
+                    </div>
+                </div>
+                
+                <div class="tool-group">
+                    <label>位置</label>
+                    <div class="tool-vector">
+                        <input type="number" id="positionX" step="0.1" value="0" placeholder="X">
+                        <input type="number" id="positionY" step="0.1" value="0" placeholder="Y">
+                        <input type="number" id="positionZ" step="0.1" value="0" placeholder="Z">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="toolbar-section">
+                <h3>网格比例尺设置</h3>
+                <div class="tool-group">
+                    <label>显示比例尺</label>
+                    <div class="tool-checkboxes">
+                        <label><input type="checkbox" id="showScaleBar" checked> 启用比例尺</label>
+                    </div>
+                </div>
+                
+                <div class="tool-group">
+                    <label>网格单位</label>
+                    <select id="scaleUnit">
+                        <option value="m">米 (m)</option>
+                        <option value="cm">厘米 (cm)</option>
+                        <option value="mm">毫米 (mm)</option>
+                        <option value="ft">英尺 (ft)</option>
+                        <option value="in">英寸 (in)</option>
+                    </select>
+                </div>
+                
+                <div class="tool-group">
+                    <label>网格精度（每格大小）</label>
+                    <div class="tool-slider">
+                        <input type="range" id="scaleLength" min="0.001" max="100" step="0.001" value="1.0">
+                        <span class="slider-value" id="scaleLengthValue">1.0</span>
+                    </div>
+                    <small class="tool-tip">设置每格代表的物理尺寸，影响网格精度</small>
+                </div>
+                
+                <div class="tool-group">
+                    <label>网格覆盖范围</label>
+                    <div class="tool-info">
+                        <span id="gridCoverageInfo">计算中...</span>
+                    </div>
+                    <small class="tool-tip">显示当前网格设置下的覆盖范围和格子数量</small>
+                </div>
+                
+                <div class="tool-group">
+                    <label>比例尺位置</label>
+                    <select id="scalePosition">
+                        <option value="bottom-left">左下角</option>
+                        <option value="bottom-right">右下角</option>
+                        <option value="top-left">左上角</option>
+                        <option value="top-right">右上角</option>
+                    </select>
+                </div>
+                
+                <div class="tool-group">
+                    <label>比例尺颜色</label>
+                    <input type="color" id="scaleColor" value="#00d4ff">
+                </div>
+            </div>
+        </aside>
+
+        <!-- 中央3D视图区域 -->
+        <section class="viewport-area">
+            <div class="viewport-container">
+                <canvas id="modelViewerCanvas"></canvas>
+                
+                <!-- 视图信息 -->
+                                                <div class="viewport-overlay">
+                                    <div class="viewport-info">
+                                        <div>多边形: <span id="polygonCount">-</span></div>
+                                        <div>顶点: <span id="vertexCount">-</span></div>
+                                        <div>材质: <span id="materialCount">-</span></div>
+                                        <div class="performance-info">
+                                            <div>FPS: <span id="fpsCounter">60</span></div>
+                                            <div>内存: <span id="memoryUsage">0MB</span></div>
+                                        </div>
+                                    </div>
+                                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 底部状态栏 -->
+    <footer class="status-bar">
+        <div class="status-left">
+            <span id="statusText">就绪</span>
+        </div>
+        
+        <div class="status-center">
+            <div id="progressContainer" style="display: none;">
+                <div class="progress-bar">
+                    <div id="progressFill"></div>
+                </div>
+                <span id="progressText">0%</span>
+            </div>
+        </div>
+        
+        <div class="status-right">
+            <span id="modelStats">模型信息</span>
+            <span id="renderInfo">渲染信息</span>
+        </div>
+    </footer>
+
+    <!-- 文件选择器 -->
+    <input type="file" id="fileInput" accept=".glb,.gltf,.obj,.fbx,.stl" style="display: none;">
+    
+    <!-- 加载提示 -->
+    <div id="loadingOverlay" style="display: none;">
+        <div class="loading-content">
+            <div class="loading-spinner"></div>
+            <div id="loadingText">正在加载模型...</div>
+        </div>
+    </div>
+</body>
+</html>
