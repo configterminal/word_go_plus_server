@@ -8,6 +8,7 @@ import (
 )
 
 func main() {
+	// sk-6vfkpGHMcPlqS92mhAfJpATYQBgTip87GQVCV6FaDRkSooU8
 	fmt.Println("=== 简化版服务器启动开始 ===")
 
 	// 添加 panic 恢复
@@ -34,7 +35,14 @@ func main() {
 	log.Println("开始初始化路由器...")
 	fmt.Println("正在调用 router.SetupRouter()...")
 
-	r := router.SetupRouter()
+	// 创建路由管理器
+	routerManager, err := router.SetupRouter()
+	if err != nil {
+		log.Fatalf("初始化路由管理器失败: %v", err)
+	}
+
+	// 获取Gin引擎
+	r := routerManager.GetEngine()
 
 	fmt.Println("路由器初始化完成！")
 	log.Println("路由器初始化完成")

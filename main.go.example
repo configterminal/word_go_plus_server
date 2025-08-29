@@ -1,0 +1,56 @@
+package main
+
+import (
+	"log"
+	"word_go_plus_server/internal/db"
+	"word_go_plus_server/internal/router"
+)
+
+func main() {
+	// 设置日志格式
+	log.SetFlags(log.LstdFlags | log.Lshortfile)
+	
+	// 初始化数据库
+	log.Println("开始初始化数据库...")
+	if err := db.InitDB(); err != nil {
+		log.Fatalf("数据库初始化失败: %v", err)
+	}
+	log.Println("数据库初始化完成")
+	
+	// 初始化路由器
+	log.Println("开始初始化路由器...")
+	
+	// 创建路由管理器
+	routerManager, err := router.SetupRouter()
+	if err != nil {
+		log.Fatalf("初始化路由管理器失败: %v", err)
+	}
+	
+	// 获取Gin引擎
+	engine := routerManager.GetEngine()
+	
+	log.Println("路由器初始化完成")
+	
+	// 启动服务器
+	log.Println("服务器正在启动，监听端口 :8080")
+	if err := engine.Run(":8080"); err != nil {
+		log.Fatalf("启动服务器失败: %v", err)
+	}
+}
+
+// 可选：如果需要访问其他管理器组件
+func exampleUsage(routerManager *router.RouterManager) {
+	// 获取WebSocket管理器
+	wsManager := routerManager.GetWebSocketManager()
+	
+	// 获取队列管理器
+	queueManager := routerManager.GetQueueManager()
+	
+	// 获取AI3D处理器
+	ai3dProcessor := routerManager.GetAI3DProcessor()
+	
+	// 使用这些管理器...
+	_ = wsManager
+	_ = queueManager
+	_ = ai3dProcessor
+}

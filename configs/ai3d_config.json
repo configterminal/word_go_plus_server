@@ -1,0 +1,39 @@
+{
+  "llm_integration": {
+    "enabled": true,
+    "default_provider": "hunyuan",
+    "fallback_provider": "azure",
+    "priority_providers": ["hunyuan", "azure"],
+    "timeout": 300,
+    "retry_count": 3
+  },
+  "model_generation": {
+    "default_model_version": "1.0",
+    "default_polygon_count": "medium",
+    "default_style": "realistic",
+    "supported_formats": ["glb", "gltf", "obj"],
+    "quality_presets": {
+      "low": "low_poly",
+      "medium": "medium_poly",
+      "high": "high_poly"
+    },
+    "max_generation_time": 600
+  },
+  "queue": {
+    "worker_count": 3,
+    "max_queue_size": 100,
+    "task_timeout": 300,
+    "cleanup_interval": 24,
+    "retry_policy": {
+      "max_retries": 3,
+      "initial_delay": 1,
+      "max_delay": 30,
+      "backoff_factor": 2.0
+    }
+  },
+  "websocket": {
+    "enabled": true,
+    "max_connections": 1000,
+    "heartbeat_interval": 30
+  }
+}

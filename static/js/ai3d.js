@@ -896,6 +896,7 @@ class AI3DPage {
             headers['Authorization'] = `Bearer ${token}`;
         }
         
+        // 第一步：创建模型
         fetch('/api/ai3d/models', {
             method: 'POST',
             headers: headers,
@@ -905,17 +906,52 @@ class AI3DPage {
         .then(data => {
             if (data.code === 0 && data.data && data.data.model_id) {
                 this.currentModelID = data.data.model_id;
-                this.showNotification('建模任务已开始，请等待...', 'info');
-                // 生成成功后重新加载次数信息
-                this.loadGenerationCountInfo();
+                this.showNotification('模型创建成功，开始生成...', 'info');
+                
+                // 第二步：立即触发模型生成
+                return this.triggerModelGeneration(this.currentModelID);
             } else {
-                this.handleGenerationError(data.message || '创建建模任务失败');
+                throw new Error(data.message || '创建建模任务失败');
             }
+        })
+        .then(() => {
+            // 生成成功后重新加载次数信息
+            this.loadGenerationCountInfo();
         })
         .catch(error => {
             console.error('API调用失败:', error);
-            this.handleGenerationError('网络错误，请重试');
+            this.handleGenerationError(error.message || '网络错误，请重试');
         });
+    }
+    
+    // 新增：触发模型生成的方法
+    async triggerModelGeneration(modelId) {
+        const token = localStorage.getItem('token');
+        const headers = {
+            'Content-Type': 'application/json'
+        };
+        
+        if (token) {
+            headers['Authorization'] = `Bearer ${token}`;
+        }
+        
+        try {
+            const response = await fetch(`/api/ai3d/models/${modelId}/generate`, {
+                method: 'POST',
+                headers: headers
+            });
+            
+            const data = await response.json();
+            if (response.ok && data.message) {
+                this.showNotification('模型生成已启动，请等待...', 'info');
+                console.log('模型生成接口调用成功:', data);
+            } else {
+                throw new Error(data.error || data.message || '触发模型生成失败');
+            }
+        } catch (error) {
+            console.error('触发模型生成失败:', error);
+            throw error;
+        }
     }
     
 

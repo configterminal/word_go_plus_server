@@ -257,6 +257,14 @@ func (s *AI3DService) GetUserGenerationCount(userID uint) (bool, int, error) {
 	return canGenerate, remainingCount, nil
 }
 
+// UpdateModel 更新模型信息
+func (s *AI3DService) UpdateModel(modelID uint, model models.AI3DModel) error {
+	if err := db.AI3DModels.UpdateAI3DModel(&model); err != nil {
+		return fmt.Errorf("更新模型失败: %v", err)
+	}
+	return nil
+}
+
 // UpdateModelSuccess 更新模型成功状态
 func (s *AI3DService) UpdateModelSuccess(modelID uint, outputURL, thumbnailURL string) error {
 	model, err := db.AI3DModels.GetAI3DModelByID(modelID)

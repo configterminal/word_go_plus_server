@@ -12,7 +12,7 @@ func main() {
 
 	// 初始化数据库连接
 	db.InitDB()
-
+ 
 	// 首先获取管理员用户ID
 	var adminUser models.User
 	result := db.DB.Where("username = ?", "admin001").First(&adminUser)

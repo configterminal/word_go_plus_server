@@ -5,6 +5,7 @@ import (
 	"log"
 	"time"
 
+	"word_go_plus_server/internal/llm"
 	"word_go_plus_server/internal/queue"
 	"word_go_plus_server/internal/services"
 	"word_go_plus_server/internal/utils"
@@ -13,17 +14,21 @@ import (
 
 // AI3D处理器
 type Processor struct {
-	wsManager    *websocket.Manager
-	queueManager *queue.Manager
-	ai3dService  *services.AI3DService
+	wsManager     *websocket.Manager
+	queueManager  *queue.Manager
+	ai3dService   *services.AI3DService
+	llmFactory    *llm.LLMFactory
+	configManager *ConfigManager
 }
 
 // 创建新的AI3D处理器
 func NewProcessor(wsManager *websocket.Manager, queueManager *queue.Manager) *Processor {
 	p := &Processor{
-		wsManager:    wsManager,
-		queueManager: queueManager,
-		ai3dService:  services.NewAI3DService(),
+		wsManager:     wsManager,
+		queueManager:  queueManager,
+		ai3dService:   services.NewAI3DService(),
+		llmFactory:    llm.NewLLMFactory(),
+		configManager: NewConfigManager(""),
 	}
 
 	if queueManager != nil {
@@ -70,6 +75,120 @@ func (p *Processor) ProcessModel(modelID uint, userID uint, inputType string, in
 	return nil
 }
 
+// 使用LLM生成3D模型
+func (p *Processor) generateModelWithLLM(modelID uint, userID uint, inputType string, inputContent string, modelVersion string, polygonCount string) error {
+	// 根据输入类型选择LLM提供商
+	var provider llm.LLMProvider
+	var err error
+
+	switch inputType {
+	case "text":
+		// 文字转模型，优先使用混元
+		provider = llm.ProviderHunyuan
+		// 检查混元是否可用，如果不可用则使用Azure
+		if manager, err := p.llmFactory.GetManager(provider); err != nil || manager.CheckHealth() != nil {
+			provider = llm.ProviderAzure
+		}
+	case "image":
+		// 图片转模型，优先使用Azure（支持多模态）
+		provider = llm.ProviderAzure
+		// 检查Azure是否可用，如果不可用则使用混元
+		if manager, err := p.llmFactory.GetManager(provider); err != nil || manager.CheckHealth() != nil {
+			provider = llm.ProviderHunyuan
+		}
+	default:
+		provider = llm.ProviderHunyuan
+	}
+
+	// 获取LLM管理器
+	manager, err := p.llmFactory.GetManager(provider)
+	if err != nil {
+		return fmt.Errorf("获取LLM管理器失败: %v", err)
+	}
+
+	// 构建请求
+	var llmResponse *llm.ModelGenerationResponse
+
+	if inputType == "text" {
+		// 文字转模型
+		textReq := &llm.TextToModelRequest{
+			Prompt:       inputContent,
+			ModelVersion: modelVersion,
+			PolygonCount: polygonCount,
+			Style:        "realistic",
+			Category:     "3d_model",
+			AdditionalParams: map[string]interface{}{
+				"quality": "high",
+				"format":  "glb",
+			},
+		}
+
+		llmResponse, err = manager.TextToModel(textReq)
+	} else if inputType == "image" {
+		// 图片转模型
+		imageReq := &llm.ImageToModelRequest{
+			ImageBase64:  inputContent, // 这里应该是base64编码的图片数据
+			Description:  "基于图片生成3D模型",
+			ModelVersion: modelVersion,
+			PolygonCount: polygonCount,
+			Style:        "realistic",
+			Category:     "3d_model",
+			AdditionalParams: map[string]interface{}{
+				"quality": "high",
+				"format":  "glb",
+			},
+		}
+
+		llmResponse, err = manager.ImageToModel(imageReq)
+	}
+
+	if err != nil {
+		return fmt.Errorf("LLM模型生成失败: %v", err)
+	}
+
+	// 处理LLM响应
+	if llmResponse != nil && llmResponse.Success {
+		// 更新模型状态为成功
+		modelData := llmResponse.ModelData
+		previewImage := llmResponse.PreviewImage
+
+		if err := p.ai3dService.UpdateModelSuccess(modelID, modelData, previewImage); err != nil {
+			log.Printf("更新模型状态失败: %v", err)
+		}
+
+		// 发送WebSocket通知
+		if p.wsManager != nil {
+			p.wsManager.SendStatus(userID, modelID, "completed", "模型生成完成")
+		}
+
+		log.Printf("模型生成成功，模型ID: %d, 提供商: %s", modelID, provider)
+	} else {
+		// 生成失败
+		errorMsg := "模型生成失败"
+		if llmResponse != nil {
+			errorMsg = llmResponse.Error
+		}
+
+		if err := p.ai3dService.UpdateModelStatus(modelID, "failed"); err != nil {
+			log.Printf("更新模型状态失败: %v", err)
+		}
+
+		// 发送WebSocket通知
+		if p.wsManager != nil {
+			p.wsManager.SendStatus(userID, modelID, "failed", errorMsg)
+		}
+
+		return fmt.Errorf("模型生成失败: %s", errorMsg)
+	}
+
+	// 更新用户作品统计
+	if err := utils.UpdateUserWorksCount(userID); err != nil {
+		log.Printf("更新用户作品统计失败: %v", err)
+	}
+
+	return nil
+}
+
 // 处理3D模型任务（队列处理器）
 func (p *Processor) handle3DModelTask(task *queue.Task) error {
 	modelID := task.ModelID
@@ -86,55 +205,38 @@ func (p *Processor) handle3DModelTask(task *queue.Task) error {
 	return p.executeModelingStepsWithQueue(task)
 }
 
-// 使用队列的模拟建模步骤
+// 使用队列的LLM模型生成
 func (p *Processor) executeModelingStepsWithQueue(task *queue.Task) error {
 	modelID := task.ModelID
 	userID := task.UserID
 
-	steps := []struct {
-		name     string
-		duration time.Duration
-		progress int
-	}{
-		{"初始化模型", 2 * time.Second, 10},
-		{"分析输入内容", 3 * time.Second, 25},
-		{"生成3D结构", 5 * time.Second, 50},
-		{"优化模型", 3 * time.Second, 75},
-		{"生成纹理", 2 * time.Second, 90},
-		{"完成生成", 1 * time.Second, 100},
+	// 获取输入数据
+	inputType, _ := task.Data["input_type"].(string)
+	inputContent, _ := task.Data["input_content"].(string)
+	modelVersion, _ := task.Data["model_version"].(string)
+	polygonCount, _ := task.Data["polygon_count"].(string)
+
+	// 更新任务状态为处理中
+	if p.queueManager != nil {
+		p.queueManager.UpdateTaskProgress(task.ID, 10, "正在初始化LLM模型生成")
 	}
 
-	for _, step := range steps {
-		// 更新任务状态
-		if p.queueManager != nil {
-			p.queueManager.UpdateTaskProgress(task.ID, step.progress, step.name)
-		}
-
-		// 发送WebSocket通知
-		if p.wsManager != nil {
-			p.wsManager.SendProgress(userID, modelID, "processing", step.progress, step.name)
-		}
-
-		// 模拟处理时间
-		time.Sleep(step.duration)
-	}
-
-	// 通过Service层更新模型状态
-	if err := p.ai3dService.UpdateModelSuccess(modelID, "", ""); err != nil {
-		log.Printf("更新模型状态失败: %v", err)
-	}
-
-	// 更新用户作品统计
-	if err := utils.UpdateUserWorksCount(userID); err != nil {
-		log.Printf("更新用户作品统计失败: %v", err)
-	}
-
-	// 发送完成通知
+	// 发送WebSocket通知
 	if p.wsManager != nil {
-		p.wsManager.SendStatus(userID, modelID, "completed", "模型生成完成")
+		p.wsManager.SendProgress(userID, modelID, "processing", 10, "正在初始化LLM模型生成")
 	}
 
-	// 更新任务状态
+	// 使用LLM生成模型
+	err := p.generateModelWithLLM(modelID, userID, inputType, inputContent, modelVersion, polygonCount)
+	if err != nil {
+		// 更新任务状态为失败
+		if p.queueManager != nil {
+			p.queueManager.UpdateTaskProgress(task.ID, 0, "生成失败: "+err.Error())
+		}
+		return err
+	}
+
+	// 更新任务状态为完成
 	if p.queueManager != nil {
 		p.queueManager.UpdateTaskProgress(task.ID, 100, "生成完成")
 	}
@@ -142,44 +244,26 @@ func (p *Processor) executeModelingStepsWithQueue(task *queue.Task) error {
 	return nil
 }
 
-// 直接执行建模步骤（兼容性）
+// 直接执行LLM模型生成（兼容性）
 func (p *Processor) executeModelingSteps(modelID uint, userID uint, inputType string, inputContent string) {
-	steps := []struct {
-		name     string
-		duration time.Duration
-		progress int
-	}{
-		{"初始化模型", 2 * time.Second, 10},
-		{"分析输入内容", 3 * time.Second, 25},
-		{"生成3D结构", 5 * time.Second, 50},
-		{"优化模型", 3 * time.Second, 75},
-		{"生成纹理", 2 * time.Second, 90},
-		{"完成生成", 1 * time.Second, 100},
-	}
-
-	for _, step := range steps {
-		// 发送WebSocket通知
-		if p.wsManager != nil {
-			p.wsManager.SendProgress(userID, modelID, "processing", step.progress, step.name)
-		}
-
-		// 模拟处理时间
-		time.Sleep(step.duration)
-	}
-
-	// 通过Service层更新模型状态
-	if err := p.ai3dService.UpdateModelSuccess(modelID, "", ""); err != nil {
-		log.Printf("更新模型状态失败: %v", err)
-	}
-
-	// 更新用户作品统计
-	if err := utils.UpdateUserWorksCount(userID); err != nil {
-		log.Printf("更新用户作品统计失败: %v", err)
-	}
-
-	// 发送完成通知
+	// 发送WebSocket通知
 	if p.wsManager != nil {
-		p.wsManager.SendStatus(userID, modelID, "completed", "模型生成完成")
+		p.wsManager.SendProgress(userID, modelID, "processing", 10, "正在初始化LLM模型生成")
+	}
+
+	// 使用默认参数
+	modelVersion := "1.0"
+	polygonCount := "medium"
+
+	// 使用LLM生成模型
+	err := p.generateModelWithLLM(modelID, userID, inputType, inputContent, modelVersion, polygonCount)
+	if err != nil {
+		log.Printf("模型生成失败: %v", err)
+
+		// 发送失败通知
+		if p.wsManager != nil {
+			p.wsManager.SendStatus(userID, modelID, "failed", "模型生成失败: "+err.Error())
+		}
 	}
 }
 
